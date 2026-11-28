@@ -1,5 +1,56 @@
 /* Fonts moved to HTML for performance */
 
+/* גופן זמני באותן מידות כמו Assistant ו-Heebo, עד שהם נטענים מגוגל.
+   בלי זה הטקסט מוצג קודם ב-Arial, וכשהגופן של האתר מגיע השורות נשברות
+   מחדש והתוכן קופץ (CLS 0.22 בדף הבית במחשב, Lighthouse 28.11.26).
+   היחסים נמדדו על הטקסט בדף הבית ובדף קטגוריה: רוחב הגופן / רוחב Arial באותו משקל.
+   בטלפונים בלי Arial (אנדרואיד) ה-local() לא נמצא והגופן פשוט מדולג. */
+@font-face {
+    font-family: 'Assistant Fallback';
+    src: local('Arial'), local('ArialMT');
+    font-weight: 100 500;
+    size-adjust: 93.6%;
+    ascent-override: 109%;
+    descent-override: 31%;
+    line-gap-override: 0%;
+}
+@font-face {
+    font-family: 'Assistant Fallback';
+    src: local('Arial Bold'), local('Arial-BoldMT');
+    font-weight: 600;
+    size-adjust: 91.7%;
+    ascent-override: 111.2%;
+    descent-override: 31.6%;
+    line-gap-override: 0%;
+}
+@font-face {
+    font-family: 'Assistant Fallback';
+    src: local('Arial Bold'), local('Arial-BoldMT');
+    font-weight: 700 900;
+    size-adjust: 95.3%;
+    ascent-override: 107%;
+    descent-override: 30.4%;
+    line-gap-override: 0%;
+}
+@font-face {
+    font-family: 'Heebo Fallback';
+    src: local('Arial'), local('ArialMT');
+    font-weight: 100 500;
+    size-adjust: 105%;
+    ascent-override: 100%;
+    descent-override: 40%;
+    line-gap-override: 0%;
+}
+@font-face {
+    font-family: 'Heebo Fallback';
+    src: local('Arial Bold'), local('Arial-BoldMT');
+    font-weight: 600 900;
+    size-adjust: 106%;
+    ascent-override: 99.1%;
+    descent-override: 39.6%;
+    line-gap-override: 0%;
+}
+
 :root {
     /* Color Palette */
     /* Color Palette - Pastel Green Theme */
@@ -105,7 +156,7 @@
 }
 
 body {
-    font-family: 'Assistant', sans-serif;
+    font-family: 'Assistant', 'Assistant Fallback', sans-serif;
     color: var(--text-color);
     background-color: var(--bg-light);
     direction: rtl;
@@ -118,7 +169,7 @@ h3,
 h4,
 h5,
 h6 {
-    font-family: 'Heebo', sans-serif;
+    font-family: 'Heebo', 'Heebo Fallback', sans-serif;
     color: var(--primary-color);
     font-weight: 700;
 }
@@ -257,6 +308,27 @@ ul {
     align-items: center;
     justify-content: space-between;
     height: 100%;
+}
+
+/* שומר מקום לכותרת העליונה (רצועת הטלפון + הלוגו והתפריט) ולטופס הצעת המחיר
+   עד ש-components.js מצייר אותם. בלי זה הדף מוצג קודם בלי הכותרת, וכשהיא
+   מופיעה כל התוכן קופץ למטה — בבדיקת Lighthouse במחשב (28.11.26) זה היה רוב
+   ה-CLS: 0.64 בדף עיר, 1.7 בדף קטגוריה. 33px = רצועת הטלפון. */
+site-header:not(:defined) {
+    display: block;
+    height: calc(var(--header-height) + 33px);
+    background: linear-gradient(#1A4231 0 33px, var(--white) 33px);
+}
+
+lead-form:not(:defined) {
+    display: block;
+    min-height: 760px;
+}
+
+@media (max-width: 768px) {
+    lead-form:not(:defined) {
+        min-height: 1070px;
+    }
 }
 
 .logo {

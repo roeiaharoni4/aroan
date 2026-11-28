@@ -1344,6 +1344,9 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (!productsEl) return;
         const searchQuery = (searchInput?.value || "").trim();
         productsEl.innerHTML = "";
+        // המקום ששמור לקטלוג עד הציור הראשון (style.css, [data-loading]) — כבר לא נחוץ
+        const loadingRoot = productsEl.closest('[data-loading]');
+        if (loadingRoot) loadingRoot.removeAttribute('data-loading');
         if (productsLoadFailed) { productsEl.appendChild(renderLoadFailure()); return; }
 
         // "הזמנות אחרונות": רשימת תאריכים נפתחת במקום ערימת כרטיסים.

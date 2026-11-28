@@ -36,6 +36,7 @@ GENERATORS = [
     ('דפי המוצר של הקטלוג + sitemap', server.generate_catalog_product_pages),
     ('דפי תת-הקטגוריה', server.generate_catalog_subcategory_pages),
     ('אינדקס המוצרים בדפי הקטגוריה', server.bake_catalog_product_index),
+    ('טעינה מוקדמת לתמונה הראשונה ב-/catalog/', server.bake_catalog_lcp_preload),
 ]
 
 

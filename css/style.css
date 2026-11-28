@@ -1,3 +1,54 @@
+/* גופן זמני באותן מידות כמו Assistant ו-Heebo, עד שהם נטענים מגוגל.
+   בלי זה הטקסט מוצג קודם ב-Arial, וכשהגופן של האתר מגיע השורות נשברות
+   מחדש והתוכן קופץ (CLS 0.22 בדף הבית במחשב, Lighthouse 28.11.26).
+   היחסים נמדדו על הטקסט בדף הבית ובדף קטגוריה: רוחב הגופן / רוחב Arial באותו משקל.
+   בטלפונים בלי Arial (אנדרואיד) ה-local() לא נמצא והגופן פשוט מדולג. */
+@font-face {
+    font-family: 'Assistant Fallback';
+    src: local('Arial'), local('ArialMT');
+    font-weight: 100 500;
+    size-adjust: 93.6%;
+    ascent-override: 109%;
+    descent-override: 31%;
+    line-gap-override: 0%;
+}
+@font-face {
+    font-family: 'Assistant Fallback';
+    src: local('Arial Bold'), local('Arial-BoldMT');
+    font-weight: 600;
+    size-adjust: 91.7%;
+    ascent-override: 111.2%;
+    descent-override: 31.6%;
+    line-gap-override: 0%;
+}
+@font-face {
+    font-family: 'Assistant Fallback';
+    src: local('Arial Bold'), local('Arial-BoldMT');
+    font-weight: 700 900;
+    size-adjust: 95.3%;
+    ascent-override: 107%;
+    descent-override: 30.4%;
+    line-gap-override: 0%;
+}
+@font-face {
+    font-family: 'Heebo Fallback';
+    src: local('Arial'), local('ArialMT');
+    font-weight: 100 500;
+    size-adjust: 105%;
+    ascent-override: 100%;
+    descent-override: 40%;
+    line-gap-override: 0%;
+}
+@font-face {
+    font-family: 'Heebo Fallback';
+    src: local('Arial Bold'), local('Arial-BoldMT');
+    font-weight: 600 900;
+    size-adjust: 106%;
+    ascent-override: 99.1%;
+    descent-override: 39.6%;
+    line-gap-override: 0%;
+}
+
 :root {
     /* Brand Colors - Pastel Green (aligned with site.css) */
     --primary: #639C7D;
@@ -132,7 +183,7 @@
 body {
     margin: 0;
     padding: 0;
-    font-family: 'Assistant', 'Heebo', system-ui, -apple-system, sans-serif;
+    font-family: 'Assistant', 'Heebo', 'Assistant Fallback', system-ui, -apple-system, sans-serif;
     background-color: var(--bg-body);
     color: var(--text-main);
     line-height: 1.5;
@@ -1892,6 +1943,14 @@ body:has(.fab-container) .scroll-top-btn {
         height: auto;
     }
 
+    /* המקום השמור לכותרת (site.css) — בגובה המקוצר של הקטלוג בטלפון.
+       בדפי הקטגוריה .fab-container עוד לא קיים בציור הראשון, ולכן גם catalog-shell */
+    body:has(catalog-shell) site-header:not(:defined),
+    body:has(.fab-container) site-header:not(:defined) {
+        height: 67px;
+        background: linear-gradient(#1A4231 0 25px, var(--white) 25px);
+    }
+
     /* !important נדרש כאן: components.js מייצר את הלוגו עם style="height:60px"
        inline, וסגנון inline גובר על כל בורר. לא משנים שם כדי לא להשפיע
        על כל דפי האתר — הקיצור נחוץ רק בקטלוג במובייל. */
@@ -1983,6 +2042,9 @@ body:has(.fab-container) .scroll-top-btn {
         display: grid;
         grid-template-columns: 220px minmax(0, 1fr);
         align-items: start;
+        /* בלי זה, כל עוד אין מוצרים, ה-min-height: 100vh נמתח על שתי השורות
+           והמוצרים מתחילים 350px מתחת לחיפוש — ואז קופצים למעלה כשהם נטענים */
+        align-content: start;
     }
 
     .app-container.with-sidebar .main-header {
@@ -2865,4 +2927,31 @@ body.agent-gate-open {
     text-align: center;
     color: var(--text-secondary);
     padding: 0.75rem 0.5rem;
+}
+
+/* עד שהמוצרים נטענים (app.js מסיר את data-loading בציור הראשון שלהם) שומרים
+   מקום למה שעוד ייכנס: רשת המוצרים, שורת הקטגוריות, ובטלפון גם השורה שמתחת
+   לחיפוש (מסנן המותגים ומתג התצוגה). בלי זה הטקסט שמתחת לקטלוג מופיע במסך
+   ונדחף למטה כשהמוצרים מגיעים (Lighthouse, 28.11.26). הגבהים = הגובה הסופי. */
+.app-container[data-loading] #products {
+    min-height: 100vh;
+}
+
+@media (max-width: 1023px) {
+    .app-container[data-loading] .categories-nav {
+        min-height: 53px;
+    }
+}
+
+@media (max-width: 768px) {
+    .app-container[data-loading] .search-container {
+        min-height: 94px;
+        align-content: flex-start;
+    }
+}
+
+@media (max-width: 600px) {
+    .app-container[data-loading] .categories-nav {
+        min-height: 45px;
+    }
 }

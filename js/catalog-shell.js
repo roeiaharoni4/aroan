@@ -4,7 +4,7 @@
 class CatalogShell extends HTMLElement {
     connectedCallback() {
         this.innerHTML = `
-    <div class="app-container with-sidebar">
+    <div class="app-container with-sidebar" data-loading>
 
         <!-- Header -->
         <header class="main-header">

@@ -1916,6 +1916,66 @@ def bake_catalog_product_index():
     return updated
 
 
+
+# סדר הקטגוריות והתת-קטגוריות בקטלוג — העתק של CATEGORY_ORDER ו-SUBCATEGORY_ORDER
+# ב-js/app.js. משמש רק כדי לנחש איזו תמונה תוצג ראשונה ב-/catalog/; אם הם
+# יתפצלו, הנזק הוא טעינה מוקדמת של תמונה לא נכונה (אזהרה בקונסול), לא תקלה.
+CATALOG_CATEGORY_ORDER = ['חד פעמי ואריזות', 'ניקיון', 'מוצרי נייר', 'אביזרי ניקיון', 'ציוד משרדי',
+                          'שקיות', 'מתקנים', 'טיפוח והיגיינה', 'מבשמים', 'שונים', 'מוצרי יצירה']
+CATALOG_SUBCATEGORY_ORDER = {
+    'חד פעמי ואריזות': ['כוסות', 'סכו״ם', 'צלחות', 'קופסאות ואריזות מזון'],
+}
+
+
+def _catalog_first_product(rows):
+    """המוצר הראשון שהקטלוג מציג בכניסה ל-/catalog/ (כמו renderProducts ב-app.js):
+    הקטגוריה הראשונה לפי הסדר, ובתוכה לפי סדר התת-קטגוריות ואז סדר הקובץ."""
+    def rank(lst, v):
+        return lst.index(v) if v in lst else len(lst)
+    cats = sorted({r['category'] for r in rows if r.get('category')},
+                  key=lambda c: (rank(CATALOG_CATEGORY_ORDER, c), [r['category'] for r in rows].index(c)))
+    if not cats:
+        return None
+    items = [r for r in rows if r.get('category') == cats[0]]
+    counts = {}
+    for r in items:
+        if r.get('subcategory'):
+            counts[r['subcategory']] = counts.get(r['subcategory'], 0) + 1
+    manual = CATALOG_SUBCATEGORY_ORDER.get(cats[0], [])
+    groups = sorted(counts, key=lambda n: (n == 'נוספים', rank(manual, n), -counts[n]))
+    ordered = sorted(enumerate(items), key=lambda x: (rank(groups, x[1].get('subcategory', '')), x[0]))
+    return ordered[0][1] if ordered else None
+
+
+def bake_catalog_lcp_preload():
+    """טעינה מוקדמת לתמונת המוצר הראשון ב-/catalog/ (בין הסימונים בראש הדף).
+
+    בקטלוג המוצרים נבנים ב-JS אחרי שה-CSV נטען, ולכן הדפדפן מגלה את התמונה
+    הראשונה — שהיא האלמנט הגדול במסך — רק בסוף השרשרת (Lighthouse, טלפון:
+    LCP של 5.6 שניות). ה-preload מוריד אותה במקביל לסקריפטים.
+    הכתובת מקודדת כמו encodeURI ב-app.js, אחרת הדפדפן לא מזהה שזו אותה תמונה."""
+    from urllib.parse import quote
+    from xml.sax.saxutils import escape
+    path = 'catalog/index.html'
+    start, end = '<!-- CATALOG_LCP_PRELOAD_START -->', '<!-- CATALOG_LCP_PRELOAD_END -->'
+    if not os.path.exists(path):
+        return
+    with open(path, encoding='utf-8') as f:
+        html = f.read()
+    if start not in html or end not in html:
+        return
+    first = _catalog_first_product(_load_catalog_rows())
+    img = (first or {}).get('image', '').strip()
+    block = ''
+    if img and not img.startswith('http'):
+        url = '/' + quote(img.lstrip('./').lstrip('/'), safe=";,/?:@&=+$!*'()#")
+        block = f'<link rel="preload" as="image" href="{escape(url, {chr(34): "&quot;"})}" fetchpriority="high">'
+    a, b = html.index(start) + len(start), html.index(end)
+    new = html[:a] + block + html[b:]
+    if new != html:
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write(new)
+
 def _render_catalog_product_html(r, cat, cat_slug, page_url, slugs, related):
     """HTML של דף מוצר בקטלוג העסקי, במעטפת של האתר (הדר, פוטר, site.css, components.js).
     בלי app.js ובלי style.css, ולכן שינוי כאן לא מחייב העלאת פרמטרי הגרסה שלהם."""
@@ -1975,7 +2035,7 @@ def _render_catalog_product_html(r, cat, cat_slug, page_url, slugs, related):
                       if sub else '')
 
     img_html = (f'<img class="p-img" src="/{quote(img_rel.lstrip("/"))}" alt="{escape(name)}" '
-                f'width="420" height="420" loading="eager">'
+                f'width="420" height="420" loading="eager" fetchpriority="high">'
                 if img_rel else '<div class="p-noimg">אין תמונה</div>')
 
     specs = [('מק״ט', pid)]
@@ -2412,6 +2472,7 @@ class AdminHTTPRequestHandler(http.server.SimpleHTTPRequestHandler):
                 generate_catalog_product_pages()
                 generate_catalog_subcategory_pages()
                 bake_catalog_product_index()
+                bake_catalog_lcp_preload()
             except Exception as gen_err:
                 print(f'אזהרה: עדכון הקבצים הנגזרים של הקטלוג נכשל: {gen_err}')
 
