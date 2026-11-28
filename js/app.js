@@ -1228,6 +1228,7 @@ document.addEventListener("DOMContentLoaded", async () => {
         'מגבות': ['ניגוב', 'מגבת'], 'מגבת': ['ניגוב'],
         'שתיה': ['כוס'], 'שתייה': ['שתיה', 'כוס'],
         'חמה': ['כוסות נייר', 'אספרסו', 'בוחשני'], 'חם': ['כוסות נייר', 'אספרסו', 'בוחשני'],
+        'חמות': ['כוסות נייר', 'אספרסו', 'בוחשני'], 'חמים': ['כוסות נייר', 'אספרסו', 'בוחשני'],
         'קרה': ['שתיה קרה', 'כוס פלסטיק', 'כוסות פלסטיק'], 'קר': ['שתיה קרה', 'כוס פלסטיק', 'כוסות פלסטיק'],
         'קפה': ['טסטר', 'אספרסו', 'כוסות נייר'],
         'ניקוי': ['ניקיון'], 'ניקיון': ['ניקוי'],
@@ -1239,13 +1240,21 @@ document.addEventListener("DOMContentLoaded", async () => {
         'מגבון': ['מגבונים'],
         'נס': ['נמס'], 'נסקפה': ['נמס'],
         'סטרץ': ['ניילון נצמד'], "סטרץ'": ['ניילון נצמד'],
+        // חיפושים בלי תוצאות מ-GA4 (28.11.26): "עטים" קצר מדי לכלל רבים←יחיד,
+        // ו"מטאטה" היא שגיאת כתיב נפוצה
+        'עטים': ['עט'], 'מטאטה': ['מטאטא'], 'מטאטים': ['מטאטא'],
     };
+    // צירופים שאין להם מוצר, ומה מציגים במקומם. אין בקטלוג צלחות נייר — מי
+    // שמחפש אותן רואה את כל הצלחות החד פעמיות (פלסטיק ומתכלות) במקום "לא נמצאו"
+    const SEARCH_PHRASES = [['צלחות נייר', 'צלחות'], ['צלחת נייר', 'צלחת']];
     // מילים כלליות שלא מופיעות בשמות ("חומרי ניקוי לעסקים") — מדולגות כשיש
     // בשאילתה מילה נוספת, אחרת כל חיפוש שכולל אותן היה מחזיר אפס
     const SEARCH_STOPWORDS = new Set(['חומרי', 'חומר', 'מוצרי', 'מוצר', 'לעסקים', 'לעסק', 'סיטונאי',
         'סיטונאות', 'בסיטונאות', 'למשרד', 'למשרדים', 'של', 'עם', 'ל', 'ב']);
     // רבים ← יחיד בקירוב: "כוסות" מוצא "כוס", "צלחות" מוצא "צלחת"
-    const withSingular = v => (v.length >= 5 && /(ות|ים)$/.test(v)) ? [v, v.slice(0, -2)] : [v];
+    // "מגבות" יוצא מהכלל: היחיד שלה הוא מגבת, והקיצור "מגב" היה מציג מגבי רצפה לפני נייר הניגוב
+    const NO_SINGULAR = new Set(['מגבות']);
+    const withSingular = v => (v.length >= 5 && /(ות|ים)$/.test(v) && !NO_SINGULAR.has(v)) ? [v, v.slice(0, -2)] : [v];
     // אותה מילה בצורות שונות, בלי מילים נרדפות
     function searchForms(term) {
         const out = [term];
@@ -1268,28 +1277,37 @@ document.addEventListener("DOMContentLoaded", async () => {
     // כל מילה בשאילתה חייבת להימצא (בכל סדר) בשם, במותג, בקטגוריה או בתת-הקטגוריה —
     // בעצמה או דרך מילה נרדפת. הניקוד קובע את הסדר: מוצר שהמילה כתובה בשמו קודם
     // למוצר שנמצא רק דרך מילה נרדפת, ולכן "קפה" מציג קודם את הקפה ואחריו את
-    // כוסות הנייר. בין המילים הנרדפות — הראשונה ברשימה קודמת.
+    // כוסות הנייר. בין המילים הנרדפות — זו שבשם המוצר, ואז הראשונה ברשימה.
     function searchScore(p, query) {
         const nq = normalizeSearch(query);
+        let tq = nq;
+        for (const [from, to] of SEARCH_PHRASES) tq = tq.replace(from, to);
         const name = normalizeSearch(p.name);
         const rest = normalizeSearch(`${p.brand || ""} ${p.category || ""} ${p.subcategory || ""}`);
         const hay = normalizeSearch(`${p.name} ${p.brand || ""} ${p.category || ""} ${p.subcategory || ""}`);
         const words = ' ' + name.replace(/[-/(),]/g, ' ');
         let total = 0;
-        for (const t of searchTerms(nq)) {
+        for (const t of searchTerms(tq)) {
             const forms = searchForms(t);
             if (forms.some(f => name.includes(f))) {
                 total += forms.some(f => words.includes(' ' + f)) ? 4 : 3;   // בתחילת מילה בשם — עוד יותר
             } else if (forms.some(f => rest.includes(f))) {
                 total += 2;
             } else {
+                // מילה נרדפת בשם המוצר קודמת למילה נרדפת בקטגוריה: "מטאטה" מציג קודם
+                // את המטאטא, ורק אחריו את שאר המוצרים בתת-הקטגוריה "מטאטאים ומגבים"
                 const syn = SEARCH_SYNONYMS[t] || [];
-                const i = syn.findIndex(w => withSingular(w).some(v => hay.includes(v)));
-                if (i === -1) { total = 0; break; }
-                total += 1 + (syn.length - i) / (syn.length + 1);
+                let best = 0;
+                syn.forEach((w, i) => {
+                    const vs = withSingular(w), frac = 0.4 * (syn.length - i) / (syn.length + 1);
+                    if (vs.some(v => name.includes(v))) best = Math.max(best, 1.5 + frac);
+                    else if (vs.some(v => hay.includes(v))) best = Math.max(best, 1 + frac);
+                });
+                if (!best) { total = 0; break; }
+                total += best;
             }
         }
-        if (total && name.startsWith(nq)) total += 1;
+        if (total && name.startsWith(tq)) total += 1;
         // מק"ט מלא — ההתאמה החזקה ביותר
         if (normalizeSearch(p.id || "").includes(nq)) total += 10;
         return total;
