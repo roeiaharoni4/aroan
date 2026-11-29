@@ -125,6 +125,7 @@ class SiteFooter extends HTMLElement {
                                 <li><a href="/restaurants/">פתרונות למסעדות</a></li>
                                 <li><a href="/factories/">פתרונות למפעלים</a></li>
                                 <li><a href="/education/">פתרונות למוסדות חינוך</a></li>
+                                <li><a href="/institutions/">פתרונות למוסדות ורשויות</a></li>
                                 <li><a href="/or-yehuda/">ספק באור יהודה</a></li>
                                 <li><a href="/gush-dan/">ספק בגוש דן</a></li>
                                 <li><a href="/guides/">מדריכים</a></li>

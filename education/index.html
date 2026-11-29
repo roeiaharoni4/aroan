@@ -36,7 +36,6 @@
 
     <!-- Styles -->
     <link rel="stylesheet" href="/css/site.css">
-    <link rel="preload" href="/images/hero_bg.webp" as="image" type="image/webp" fetchpriority="high">
     <style>
         .hero {
             background-image: linear-gradient(rgba(15, 23, 42, 0.8), rgba(15, 23, 42, 0.7)), url('/images/hero_bg.webp');
@@ -169,15 +168,51 @@
     <site-header></site-header>
     <main id="main-content" tabindex="-1">
 
-    <!-- Hero Section -->
-    <section class="hero">
-        <div class="container">
-            <div class="hero-content">
+    <!-- Hero + טופס הצעת מחיר -->
+    <section class="lp-hero">
+        <div class="container lp-hero-grid">
+            <div>
                 <h1>ספק אחד לכל צרכי מוסד החינוך</h1>
-                <p>חומרי ניקוי בטוחים, נייר מוסדי למתקנים, כלים חד-פעמיים ומוצרי יצירה – לבתי ספר, גנים, צהרונים ומעונות. מחירים סיטונאיים ומשלוח עד המוסד בכל אזור המרכז.</p>
-                <div style="margin-top: 20px;">
-                    <a href="/catalog/" class="btn btn-primary">למעבר לקטלוג והזמנה מהירה</a>
+                <p class="lp-sub">חומרי ניקוי בטוחים, נייר מוסדי למתקנים, כלים חד-פעמיים ומוצרי יצירה – לבתי ספר, גנים, צהרונים ומעונות. מחירים סיטונאיים ומשלוח עד המוסד בכל אזור המרכז.</p>
+                <p class="lp-sub" style="font-size:1rem;">גם עירייה או מועצה? ראו <a href="/institutions/" style="color:#ffffff;text-decoration:underline;">אספקה למוסדות ולרשויות מקומיות</a>.</p>
+                <div class="lp-direct">
+                    <a class="lp-phone" href="tel:036346236"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg> 03-6346236</a>
+                    <a class="lp-wa" href="https://wa.me/972526000158" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M16 3C9.1 3 3.5 8.6 3.5 15.5c0 2.2.6 4.3 1.6 6.2L3.4 28l6.5-1.7c1.8 1 3.9 1.5 6.1 1.5 6.9 0 12.5-5.6 12.5-12.5S22.9 3 16 3zm0 22.7c-1.9 0-3.7-.5-5.3-1.4l-.4-.2-3.9 1 1-3.8-.2-.4c-1-1.6-1.5-3.5-1.5-5.4C5.7 9.8 10.3 5.2 16 5.2s10.3 4.6 10.3 10.3S21.7 25.7 16 25.7zm5.7-7.7c-.3-.2-1.8-.9-2.1-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-.9 1.2-.2.2-.3.2-.6.1-.3-.2-1.3-.5-2.5-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6.1-.1.3-.3.4-.5.1-.2.2-.3.3-.5.1-.2 0-.4 0-.6-.1-.2-.7-1.7-1-2.3-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1.1 1.1-1.1 2.6s1.1 3 1.3 3.2c.2.2 2.2 3.4 5.4 4.8.8.3 1.3.5 1.8.7.8.2 1.5.2 2 .1.6-.1 1.8-.7 2.1-1.5.3-.7.3-1.3.2-1.5-.1-.1-.3-.2-.6-.4z"/></svg> וואטסאפ</a>
                 </div>
+            </div>
+
+            <div class="lp-form-card">
+                <h2>הצעת מחיר למוסד</h2>
+                <p class="lp-form-note">ספרו לנו מה המוסד צריך – חומרי ניקוי, נייר למתקנים, חד פעמי לצהרון, מוצרי יצירה – ונחזור אליכם עם הצעת מחיר.</p>
+            <form class="contact-form-ajax">
+                        <!-- Honeypot spam prevention -->
+                        <input type="text" name="_honey" style="display:none">
+                        <!-- Subject -->
+                        <input type="hidden" name="_subject" value="בקשת הצעת מחיר - מוסדות חינוך">
+
+                        <div class="form-group">
+                            <label for="education-name">שם המוסד / איש קשר <span class="req" aria-hidden="true">*</span></label>
+                            <input type="text" id="education-name" name="name" required placeholder="שם בית הספר / הגן / איש הקשר">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="education-phone">טלפון ליצירת קשר <span class="req" aria-hidden="true">*</span></label>
+                            <input type="tel" id="education-phone" name="phone" required placeholder="050-1234567">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="education-message">פרטו את הציוד או המוצרים הדרושים</label>
+                            <textarea id="education-message" name="message" rows="3" placeholder="לדוגמה: חומרי ניקוי לגן, נייר מגבת, כוסות חד פעמי לצהרון, בריסטולים..."></textarea>
+                        </div>
+
+                        <div class="form-status-alert"></div>
+
+                        <!-- כתוב כאן ולא מוזרק מ-components.js, כדי שהטופס לא יגדל אחרי הטעינה ויזיז את ההירו.
+                             הנוסח חייב להיות זהה ל-PRIVACY_NOTE ב-js/components.js -->
+                        <p class="form-privacy">מסירת הפרטים אינה חובה, אבל בלעדיהם לא נוכל לחזור אליכם. הם נשמרים אצל אהרוני שיווק והפצה (בשירותי Google) ומשמשים רק לטיפול בפנייה. למי עוד הם מועברים, ואיך מעיינים בהם או מתקנים אותם — ב<a href="/privacy/">מדיניות הפרטיות</a>.</p>
+
+                        <button type="submit" class="btn-form-submit">שליחת בקשה להצעה</button>
+                    </form>
             </div>
         </div>
     </section>
@@ -227,61 +262,6 @@
         </div>
     </section>
 
-    <!-- Request Quote Section -->
-    <section class="lead-section">
-        <div class="container lead-grid">
-            <div class="lead-content">
-                <h2>קבלו הצעת מחיר מותאמת למוסד שלכם</h2>
-                <p>ספרו לנו על המוסד והצרכים שלכם (למשל: חומרי ניקוי, נייר למתקנים, חד פעמי לצהרון, מוצרי יצירה), ונבנה עבורכם סל אספקה שוטף במחיר המתאים לתקציב.</p>
-                <div class="lead-benefits">
-                    <div class="benefit-item">
-                        <span class="benefit-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;" aria-hidden="true"><rect x="1" y="3" width="15" height="13" rx="1"></rect><path d="M16 8h4l3 4v4h-3"></path><circle cx="5.5" cy="18.5" r="2.5"></circle><circle cx="18.5" cy="18.5" r="2.5"></circle></svg></span>
-                        <span>משלוח מתואם עד מחסן המוסד</span>
-                    </div>
-                    <div class="benefit-item">
-                        <span class="benefit-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;" aria-hidden="true"><circle cx="8" cy="8" r="6"></circle><path d="M18.09 10.37A6 6 0 1 1 10.34 18"></path><path d="M7 6h1v4"></path></svg></span>
-                        <span>מחירים מותאמים למוסדות ורשויות</span>
-                    </div>
-                    <div class="benefit-item">
-                        <span class="benefit-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg></span>
-                        <span>הסכם אספקה שנתי וחשבונית מרוכזת</span>
-                    </div>
-                </div>
-            </div>
-            <div class="contact-form-container">
-                <form class="contact-form-ajax">
-                    <!-- Honeypot spam prevention -->
-                    <input type="text" name="_honey" style="display:none">
-                    <!-- Subject -->
-                    <input type="hidden" name="_subject" value="בקשת הצעת מחיר - מוסדות חינוך">
-
-                    <div class="form-group">
-                        <label for="education-name">שם המוסד / איש קשר <span class="req" aria-hidden="true">*</span></label>
-                        <input type="text" id="education-name" name="name" required placeholder="שם בית הספר / הגן / איש הקשר">
-                    </div>
-
-                    <div class="form-group">
-                        <label for="education-phone">טלפון ליצירת קשר <span class="req" aria-hidden="true">*</span></label>
-                        <input type="tel" id="education-phone" name="phone" required placeholder="050-1234567">
-                    </div>
-
-                    <div class="form-group">
-                        <label for="education-email">אימייל (אופציונלי)</label>
-                        <input type="email" id="education-email" name="email" placeholder="office@school.co.il">
-                    </div>
-
-                    <div class="form-group">
-                        <label for="education-message">פרטו את הציוד או המוצרים הדרושים</label>
-                        <textarea id="education-message" name="message" rows="3" placeholder="לדוגמה: חומרי ניקוי לגן, נייר מגבת, כוסות חד פעמי לצהרון, בריסטולים..."></textarea>
-                    </div>
-
-                    <div class="form-status-alert"></div>
-
-                    <button type="submit" class="btn-form-submit">שליחת בקשה להצעה</button>
-                </form>
-            </div>
-        </div>
-    </section>
 
     <!-- CTA Section -->
     <section class="cta-section">

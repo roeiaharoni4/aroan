@@ -33,9 +33,10 @@
 
 ## Landing Pages by Customer Type
 
-- [Offices & Institutions](https://aroam.co.il/offices/): משרדים ומוסדות.
+- [Offices](https://aroam.co.il/offices/): אספקה למשרדים – office supplies, kitchen disposables, coffee and tea, toilet paper and hand towels, and cleaning supplies for offices, in one order.
 - [Restaurants & Cafes](https://aroam.co.il/restaurants/): מסעדות ובתי קפה.
-- [Factories & Industry](https://aroam.co.il/factories/): מפעלים ותעשייה.
+- [Factories & Warehouses](https://aroam.co.il/factories/): אספקה למפעלים ולמחסנים – industrial paper rolls, nitrile gloves, stretch wrap, bags and cleaning supplies in 4-liter jerricans.
+- [Institutions & Local Authorities](https://aroam.co.il/institutions/): אספקה למוסדות – schools, kindergartens and local authorities (municipal offices, public buildings and community centers).
 - [Schools & Kindergartens](https://aroam.co.il/education/): מוסדות חינוך וגנים.
 
 ## Local Pages (דפי אזור)
