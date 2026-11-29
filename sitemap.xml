@@ -14,7 +14,7 @@
   </url>
   <url>
     <loc>https://aroam.co.il/catalog/cleaning/</loc>
-    <lastmod>2026-11-13</lastmod>
+    <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -38,7 +38,7 @@
   </url>
   <url>
     <loc>https://aroam.co.il/catalog/office-supplies/</loc>
-    <lastmod>2026-11-12</lastmod>
+    <lastmod>2026-11-29</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -80,7 +80,7 @@
   </url>
   <url>
     <loc>https://aroam.co.il/offices/</loc>
-    <lastmod>2026-11-13</lastmod>
+    <lastmod>2026-11-29</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -110,7 +110,7 @@
   </url>
   <url>
     <loc>https://aroam.co.il/guides/</loc>
-    <lastmod>2026-07-23</lastmod>
+    <lastmod>2026-11-29</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
@@ -128,7 +128,7 @@
   </url>
   <url>
     <loc>https://aroam.co.il/guides/office-paper-consumption/</loc>
-    <lastmod>2026-07-23</lastmod>
+    <lastmod>2026-11-29</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.6</priority>
   </url>
@@ -140,7 +140,19 @@
   </url>
   <url>
     <loc>https://aroam.co.il/guides/new-business-checklist/</loc>
-    <lastmod>2026-07-23</lastmod>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://aroam.co.il/guides/office-supplies-checklist/</loc>
+    <lastmod>2026-11-29</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://aroam.co.il/guides/office-cleaning-supplies/</loc>
+    <lastmod>2026-11-29</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.6</priority>
   </url>
@@ -242,7 +254,7 @@
   </url>
   <url>
     <loc>https://aroam.co.il/about/</loc>
-    <lastmod>2026-10-07</lastmod>
+    <lastmod>2026-11-29</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
