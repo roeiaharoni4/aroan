@@ -2495,6 +2495,49 @@ body:has(.fab-container) .scroll-top-btn {
         min-height: 46px;
     }
 }
+
+/* דף הסוכן בטלפון: הסיכום וכפתורי הפעולה יושבים בפוטר קבוע, ובטלפון הם
+   נערמים לגובה של יותר מחצי מסך — לרשימת המוצרים נשארו ~120px. כאן החלון
+   מסך מלא וכולו גולל ביחד, והמוצרים ראשונים: מוצרים ← תאריך ופרטי לקוח ←
+   סיכום ושליחה. screen בלבד, כדי שלא יחול על הדפסת הצעת המחיר.
+   max-height — טלפון לרוחב (812x375), שבו הפוטר לבדו גבוה מהמסך. */
+@media screen and (max-width: 768px), screen and (max-height: 500px) {
+    body.agent-mode #order-modal .modal-content {
+        width: 100%;
+        max-width: none;
+        height: 100%;
+        max-height: 100%;
+        border-radius: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    body.agent-mode #order-modal .modal-header {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        padding: 0.9rem 1rem;
+    }
+
+    body.agent-mode #order-modal .modal-body {
+        flex: none;
+        overflow: visible;
+        padding: 1rem;
+        display: flex;
+        flex-direction: column;
+    }
+
+    body.agent-mode #order-modal .modal-body > .table-responsive {
+        order: -1;
+        margin-bottom: 1rem;
+    }
+
+    body.agent-mode #order-modal .modal-footer {
+        flex: none;
+        padding: 1rem;
+    }
+}
 /* ===== הצעת מחיר להדפסה (דף הסוכן) =====
    המסמך בנוי ב-buildQuoteDocHtml ומעוצב כאן במכוון באותה שפה של תעודת
    ההזמנה שנשלחת במייל (tools/google-apps-script-orders.gs): רצועת כותרת
