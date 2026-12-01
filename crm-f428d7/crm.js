@@ -1908,6 +1908,7 @@
             closeMenu();
             const k = b.getAttribute('data-menu');
             if (k === 'refresh') refresh(false);
+            else if (k === 'report') openReport();
             // הפריט בתפריט כבר מוסתר — החלון יחזיר את הפוקוס לכפתור התפריט
             else if (k === 'import') { $('crm-menu-btn').focus(); openImport(); }
             else if (k === 'items') { $('crm-menu-btn').focus(); openItems(); }
@@ -1919,7 +1920,6 @@
         });
         $('crm-back').addEventListener('click', () => history.back());
         $('crm-orders-btn').addEventListener('click', openOrders);
-        $('crm-report-btn').addEventListener('click', () => openReport());
         $('crm-report-back').addEventListener('click', () => history.back());
         $('crm-report-month').addEventListener('change', (e) => {
             const m = e.target.value;
