@@ -186,7 +186,9 @@
     function subLine(c, today, ordersView) {
         var parts = [];
         if (c.business && c.name) parts.push(c.name);
-        if (c.source) parts.push(c.source);
+        // הצעת מחיר שעוד לא הגיעה אחריה הזמנה — במקום המקור (אפיון 2026-12-01)
+        if (c.openQuote && !ordersView) parts.push('הצעת מחיר מ-' + formatDate(c.openQuote));
+        else if (c.source) parts.push(c.source);
         var when = (ordersView && orderSubLine(c)) ||
             relativeDay(String(c.lastActivity || c.created || '').slice(0, 10), today);
         if (when) parts.push(when);

@@ -297,6 +297,13 @@ test('ייבוא: השלמת פריטים להזמנות שכבר רשומות',
     'אין מה לייבא — הכל כבר כאן.');
 });
 
+test('שורה: הצעה פתוחה במקום המקור; בתצוגת הזמנות — המקור', () => {
+  const c = mk({ stage: 'לקוח', openQuote: '2026-10-26', source: 'דף הסוכן' });
+  assert.strictEqual(C.subLine(c, TODAY, false), 'דנה · הצעת מחיר מ-26.10 · אתמול');
+  assert.ok(C.subLine(c, TODAY, true).indexOf('דף הסוכן') >= 0);
+  assert.strictEqual(C.subLine(mk({ source: 'אתר' }), TODAY, false), 'דנה · אתר · אתמול');
+});
+
 let failed = 0;
 tests.forEach(([name, fn]) => {
   try { fn(); console.log('  V ' + name); }

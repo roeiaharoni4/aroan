@@ -86,6 +86,8 @@ var PAGE_ACTIVITY_TYPES = ['שיחה', 'וואטסאפ', 'הצעת מחיר', '�
 // משלושה ימי הזמנה) לקוח מאחר אחרי 45 יום
 var MERGE_DAYS = 3;
 var DEFAULT_LATE_DAYS = 45;
+// הצעת מחיר מדף הסוכן — לחזור אליה אחרי 3 ימים, כמו 'שלחתי הצעת מחיר' בעמוד (אפיון 2026-12-01)
+var QUOTE_FOLLOW_DAYS = 3;
 
 // התראות (אפיון 2026-11-03). הטוקן והצ'אט של הבוט — ב-Script Properties בלבד:
 // TELEGRAM_TOKEN (רועי מדביק), TELEGRAM_CHAT_ID (setupNotifications שומרת).
@@ -151,6 +153,19 @@ function dayNum_(s) {
 
 function daysBetween_(a, b) {
   return Math.round(dayNum_(b) - dayNum_(a));
+}
+
+function dayOfNum_(n) {
+  var dt = new Date(n * 86400000);
+  var p = function (x) { return (x < 10 ? '0' : '') + x; };
+  return dt.getUTCFullYear() + '-' + p(dt.getUTCMonth() + 1) + '-' + p(dt.getUTCDate());
+}
+
+// day + n ימים; skipSaturday — שבת עוברת לראשון (כמו addDays בעמוד)
+function addDays_(day, n, skipSaturday) {
+  var d = dayNum_(day) + n;
+  if (skipSaturday && new Date(d * 86400000).getUTCDay() === 6) d++;
+  return dayOfNum_(d);
 }
 
 function blankContact_(at) {
@@ -365,7 +380,7 @@ function rhythmFor_(events) {
 // וכשעבר יותר מהסף: קצב × 1.5 ולפחות קצב + 7, או 45 בלי קצב.
 // lateBy נמדד מהקצב (או מ-45), כמו "מאחר ב-22 ימים" באפיון.
 function lateInfo_(c, days, today) {
-  var info = { rhythm: 0, daysSinceOrder: null, lateBy: 0, isLate: false };
+  var info = { rhythm: 0, daysSinceOrder: null, lateBy: 0, isLate: false, dueSoon: false };
   if (!days || !days.length) return info;
   var rhythm = rhythmFor_(orderEvents_(days));
   var since = daysBetween_(days[days.length - 1], today);
@@ -376,8 +391,28 @@ function lateInfo_(c, days, today) {
   if (since > threshold) {
     info.isLate = true;
     info.lateBy = since - (rhythm || DEFAULT_LATE_DAYS);
+  } else if (rhythm && !c.followUp && since >= rhythm - 2) {
+    // "הגיע הזמן להזמין": מיומיים לפני היום הרגיל ועד שהוא מאחר (אפיון 2026-12-01).
+    // לא כשנקבע תאריך לחזור — אז רועי כבר תכנן לפנות אליו.
+    info.dueSoon = true;
   }
   return info;
+}
+
+// הצעת מחיר שעוד לא הגיעה אחריה הזמנה: לכל איש קשר — יום ההצעה האחרונה, כשהוא
+// מאוחר מיום ההזמנה האחרונה. כולל הצעה שנרשמה ידנית בעמוד.
+function openQuotes_(activities) {
+  var q = {};
+  var o = {};
+  activities.forEach(function (a) {
+    var d = String(a.at || '').slice(0, 10);
+    if (!d) return;
+    if (a.type === 'הצעת מחיר' && d > (q[a.contactId] || '')) q[a.contactId] = d;
+    if (a.type === 'הזמנה' && d > (o[a.contactId] || '')) o[a.contactId] = d;
+  });
+  var out = {};
+  Object.keys(q).forEach(function (k) { if (!o[k] || q[k] > o[k]) out[k] = q[k]; });
+  return out;
 }
 
 // "הזמנות" ו"הזמנה אחרונה" — תמיד מההיסטוריה, כך שביטול או חיבור לא משאירים מונה שגוי
@@ -404,12 +439,18 @@ function manualOrderOn_(model, contactId, day) {
   return null;
 }
 
-// איש קשר כפי שהעמוד מקבל אותו: שדות הגיליון, ועוד הקצב והאיחור
-function contactOut_(c, byContact, today) {
+// איש קשר כפי שהעמוד מקבל אותו: שדות הגיליון, ועוד הקצב, האיחור וההצעה הפתוחה
+function contactOut_(c, byContact, today, quotes) {
   var out = publicOf_(c, CONTACT_KEYS);
   var late = lateInfo_(c, byContact[c.id], today);
   Object.keys(late).forEach(function (k) { out[k] = late[k]; });
+  out.openQuote = (quotes && quotes[c.id]) || '';
   return out;
+}
+
+// אותו דבר לאיש קשר אחד, אחרי שינוי — מתוך המודל כולו
+function contactOutOf_(model, c, today) {
+  return contactOut_(c, orderDaysByContact_(model.activities), today, openQuotes_(model.activities));
 }
 
 // שורה מגיליון ההזמנות: { kind: 'quote_request' }, { kind: 'order', via }
@@ -764,10 +805,11 @@ function handleList_() {
   var model = readModel_(book_());
   var today = now_().date;
   var byContact = orderDaysByContact_(model.activities);
+  var quotes = openQuotes_(model.activities);
   return {
     ok: true,
     today: today,
-    contacts: model.contacts.map(function (c) { return contactOut_(c, byContact, today); }),
+    contacts: model.contacts.map(function (c) { return contactOut_(c, byContact, today, quotes); }),
     activities: model.activities.map(function (a) { return publicOf_(a, ACTIVITY_KEYS); }),
     tasks: model.tasks
       .filter(function (t) { return !t.done; })
@@ -864,7 +906,7 @@ function handleAgentCustomer_(input) {
 }
 
 // הצעת מחיר שהודפסה בדף הסוכן. אותו quoteId פעמיים (ניסיון חוזר מהתור) — פעם אחת.
-// השלב עובר ל"נשלחה הצעה" מכל שלב חוץ מ"לקוח"; התאריך "לחזור" לא משתנה.
+// השלב עובר ל"נשלחה הצעה" מכל שלב חוץ מ"לקוח"; "לחזור" — בעוד 3 ימים (אפיון 2026-12-01).
 function handleQuote_(input) {
   input = input || {};
   var model = readModel_(book_());
@@ -888,6 +930,10 @@ function handleQuote_(input) {
   };
   model.activities.push(a);
   if (c.stage !== 'לקוח') c.stage = 'נשלחה הצעה';
+  // לחזור בעוד 3 ימים — לכל שלב, גם ללקוח. תאריך מוקדם יותר שכבר נקבע נשאר.
+  // הזמנה שתגיע תנקה אותו (applyEvent_, handleOrder_).
+  var follow = addDays_(at.slice(0, 10), QUOTE_FOLLOW_DAYS, true);
+  if (!c.followUp || c.followUp > follow) c.followUp = follow;
   if (!c.lastActivity || at > c.lastActivity) c.lastActivity = at;
   learnPrices_(model, c.id, input.items, 'הצעה', at);
   save_(model, [c], [a]);
@@ -986,7 +1032,7 @@ function handleUpdate_(id, fields, activity) {
   save_(model, [c], added);
   return {
     ok: true,
-    contact: contactOut_(c, orderDaysByContact_(model.activities), now.date),
+    contact: contactOutOf_(model, c, now.date),
     activity: added.length ? publicOf_(added[0], ACTIVITY_KEYS) : null
   };
 }
@@ -1012,7 +1058,7 @@ function handleOrder_(id, input) {
   save_(model, [c], [a]);
   return {
     ok: true,
-    contact: contactOut_(c, orderDaysByContact_(model.activities), now.date),
+    contact: contactOutOf_(model, c, now.date),
     activity: publicOf_(a, ACTIVITY_KEYS)
   };
 }
@@ -1032,7 +1078,7 @@ function handleOrderCancel_(activityId) {
   if (!c) return { ok: true };
   recomputeOrders_(model, c);
   save_(model, [c], []);
-  return { ok: true, contact: contactOut_(c, orderDaysByContact_(model.activities), now_().date) };
+  return { ok: true, contact: contactOutOf_(model, c, now_().date) };
 }
 
 function handleDelete_(id) {
@@ -1210,7 +1256,7 @@ function handleTaskUpdate_(id, fields) {
   }
   saveTasks_(model, [t]);
   out.task = publicOf_(t, TASK_KEYS);
-  if (c) out.contact = contactOut_(c, orderDaysByContact_(model.activities), now.date);
+  if (c) out.contact = contactOutOf_(model, c, now.date);
   return out;
 }
 
@@ -1529,15 +1575,23 @@ function digestFor_(model, now, recon) {
       return 0;
     });
   var byContact = orderDaysByContact_(model.activities);
-  var late = model.contacts
-    .map(function (c) { return { c: c, info: lateInfo_(c, byContact[c.id], today) }; })
+  var quotes = openQuotes_(model.activities);
+  var infos = model.contacts
+    .map(function (c) { return { c: c, info: lateInfo_(c, byContact[c.id], today) }; });
+  var late = infos
     .filter(function (x) { return x.info.isLate; })
     .sort(function (a, b) { return b.info.lateBy - a.info.lateBy; });
+  // הקרוב ביותר לאיחור קודם
+  var soon = infos
+    .filter(function (x) { return x.info.dueSoon; })
+    .sort(function (a, b) {
+      return (b.info.daysSinceOrder - b.info.rhythm) - (a.info.daysSinceOrder - a.info.rhythm);
+    });
   // בדיקת ההתאמה: בעיות ותקועות מוסיפות סעיפים ושולחות סיכום; "הכל תקין" — רק שורה
   var rc = recon || null;
   var issues = rc && !rc.error ? rc.problems.concat(rc.stuck) : [];
   var reconError = !!(rc && rc.error);
-  if (!tasks.length && !todo.length && !late.length && !issues.length && !reconError) return null;
+  if (!tasks.length && !todo.length && !soon.length && !late.length && !issues.length && !reconError) return null;
 
   var link = function (c) { return CRM_PAGE_URL + '#c=' + c.id; };
   var sections = [];
@@ -1551,15 +1605,21 @@ function digestFor_(model, now, recon) {
   if (todo.length) {
     sections.push({ title: 'לחזור', items: todo.map(function (c) {
       var when = c.followUp && c.followUp < today ? lateDays_(daysBetween_(c.followUp, today)) : 'היום';
-      return { name: displayName_(c), url: link(c), detail: (c.stage === 'חדש' ? 'ליד חדש · ' : '') + when };
+      return { name: displayName_(c), url: link(c), detail: (c.stage === 'חדש' ? 'ליד חדש · ' : '') +
+        (quotes[c.id] ? 'הצעת מחיר מ-' + fmtDay_(quotes[c.id]) + ' · ' : '') + when };
     }) });
   }
+  var sinceOrder = function (x) {
+    return { name: displayName_(x.c), url: link(x.c),
+      detail: 'אחרונה לפני ' + x.info.daysSinceOrder + ' ימים' +
+        (x.info.rhythm ? ' (בדרך כלל כל ' + x.info.rhythm + ')' : '') };
+  };
+  if (soon.length) {
+    sections.push({ title: 'הגיע הזמן להזמין', more: Math.max(0, soon.length - 10),
+      items: soon.slice(0, 10).map(sinceOrder) });
+  }
   if (late.length) {
-    sections.push({ title: 'לא הזמינו', more: Math.max(0, late.length - 10), items: late.slice(0, 10).map(function (x) {
-      return { name: displayName_(x.c), url: link(x.c),
-        detail: 'אחרונה לפני ' + x.info.daysSinceOrder + ' ימים' +
-          (x.info.rhythm ? ' (בדרך כלל כל ' + x.info.rhythm + ')' : '') };
-    }) });
+    sections.push({ title: 'לא הזמינו', more: Math.max(0, late.length - 10), items: late.slice(0, 10).map(sinceOrder) });
   }
   var ordersUrl = CRM_PAGE_URL + '#orders';
   var asItems = function (list) {
@@ -1577,6 +1637,7 @@ function digestFor_(model, now, recon) {
   var parts = [];
   if (tasks.length) parts.push(tasks.length === 1 ? 'משימה אחת' : tasks.length + ' משימות');
   if (todo.length) parts.push(todo.length + ' לחזור');
+  if (soon.length) parts.push(soon.length + ' הגיע הזמן להזמין');
   if (late.length) parts.push(late.length + ' לא הזמינו');
   if (issues.length) parts.push(issues.length === 1 ? 'בעיה אחת בהזמנות' : issues.length + ' בעיות בהזמנות');
   if (reconError) parts.push('בדיקת ההתאמה לא רצה');

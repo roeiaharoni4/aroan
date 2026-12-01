@@ -31,7 +31,7 @@ function loadGs() {
     '   inquiryMessage_: inquiryMessage_, dueReminders_: dueReminders_,' +
     '   reminderMessage_: reminderMessage_, digestDue_: digestDue_, digestFor_: digestFor_,' +
     '   chatFromUpdates_: chatFromUpdates_, itemsJson_: itemsJson_, reconcileFor_: reconcileFor_,' +
-    '   itemsFromText_: itemsFromText_ };')();
+    '   itemsFromText_: itemsFromText_, addDays_: addDays_, openQuotes_: openQuotes_ };')();
 }
 
 const gs = loadGs();
@@ -257,11 +257,11 @@ test('קצב: חציון המרווחים בין ההזמנות', () => {
 test('איחור: דוגמאות האפיון — חודשי, בלי קצב, שבועי, כל חודשיים', () => {
   const cust = { stage: 'לקוח', followUp: '' };
   assert.deepStrictEqual(gs.lateInfo_(cust, ['2026-08-01', '2026-08-31', '2026-09-30'], '2026-11-21'),
-    { rhythm: 30, daysSinceOrder: 52, lateBy: 22, isLate: true });
+    { rhythm: 30, daysSinceOrder: 52, lateBy: 22, isLate: true, dueSoon: false });
   assert.deepStrictEqual(gs.lateInfo_(cust, ['2026-09-30'], '2026-11-21'),
-    { rhythm: 0, daysSinceOrder: 52, lateBy: 7, isLate: true });
+    { rhythm: 0, daysSinceOrder: 52, lateBy: 7, isLate: true, dueSoon: false });
   assert.deepStrictEqual(gs.lateInfo_(cust, ['2026-09-01', '2026-09-08', '2026-09-15'], '2026-11-06'),
-    { rhythm: 7, daysSinceOrder: 52, lateBy: 45, isLate: true });
+    { rhythm: 7, daysSinceOrder: 52, lateBy: 45, isLate: true, dueSoon: false });
   const bimonthly = gs.lateInfo_(cust, ['2026-05-03', '2026-07-02', '2026-08-31'], '2026-10-22');
   assert.strictEqual(bimonthly.rhythm, 60);
   assert.strictEqual(bimonthly.daysSinceOrder, 52);
@@ -271,7 +271,7 @@ test('איחור: דוגמאות האפיון — חודשי, בלי קצב, ש�
 
 test('איחור: לא בלי הזמנות, לא עם תאריך חזרה עתידי, ולא בשלב אחר', () => {
   assert.deepStrictEqual(gs.lateInfo_({ stage: 'לקוח' }, [], '2026-11-21'),
-    { rhythm: 0, daysSinceOrder: null, lateBy: 0, isLate: false });
+    { rhythm: 0, daysSinceOrder: null, lateBy: 0, isLate: false, dueSoon: false });
   assert.strictEqual(gs.lateInfo_({ stage: 'לקוח', followUp: '2026-11-25' }, ['2026-09-30'], '2026-11-21').isLate, false);
   assert.strictEqual(gs.lateInfo_({ stage: 'לקוח', followUp: '2026-11-21' }, ['2026-09-30'], '2026-11-21').isLate, true);
   assert.strictEqual(gs.lateInfo_({ stage: 'חזרתי' }, ['2026-09-30'], '2026-11-21').isLate, false);
@@ -531,6 +531,64 @@ test('ייבוא: הזמנה חדשה נכנסת עם הפריטים', () => {
   const m = emptyModel();
   gs.buildImport_(m, [Object.assign({}, ROW, { items: 'אקונומיקה 4 ליטר (מק"ט ניק001) x6 יח׳' })], NOW);
   assert.deepStrictEqual(JSON.parse(m.activities[0].items), [{ id: 'ניק001', name: 'אקונומיקה 4 ליטר', qty: 6, price: 0 }]);
+});
+
+test('תאריכים: +3 ימים, שבת עוברת לראשון, מעבר חודש', () => {
+  assert.strictEqual(gs.addDays_('2026-11-15', 3, true), '2026-11-18');
+  assert.strictEqual(gs.addDays_('2026-11-11', 3, true), '2026-11-15');
+  assert.strictEqual(gs.addDays_('2026-11-11', 3, false), '2026-11-14');
+  assert.strictEqual(gs.addDays_('2026-11-29', 3, true), '2026-12-02');
+});
+
+test('הצעה פתוחה: ההצעה האחרונה כשהיא אחרי ההזמנה האחרונה; באותו יום — לא', () => {
+  const q = gs.openQuotes_([
+    { contactId: 'A', type: 'הזמנה', at: '2026-11-01 10:00' },
+    { contactId: 'A', type: 'הצעת מחיר', at: '2026-11-10 10:00' },
+    { contactId: 'A', type: 'הצעת מחיר', at: '2026-11-05 10:00' },
+    { contactId: 'B', type: 'הצעת מחיר', at: '2026-11-03 10:00' },
+    { contactId: 'B', type: 'הזמנה', at: '2026-11-04 10:00' },
+    { contactId: 'C', type: 'הצעת מחיר', at: '2026-11-04 09:00' },
+    { contactId: 'C', type: 'הזמנה', at: '2026-11-04 12:00' },
+    { contactId: 'D', type: 'בקשת הצעת מחיר', at: '2026-11-04 12:00' }
+  ]);
+  assert.deepStrictEqual(q, { A: '2026-11-10' });
+});
+
+test('הגיע הזמן להזמין: מיומיים לפני הקצב ועד האיחור; לא עם תאריך לחזור ולא בלי קצב', () => {
+  const c = { stage: 'לקוח', followUp: '' };
+  const days = ['2026-08-01', '2026-08-31', '2026-09-30'];
+  const at = (today, cc) => gs.lateInfo_(cc || c, days, today);
+  assert.strictEqual(at('2026-10-27').dueSoon, false);
+  assert.strictEqual(at('2026-10-28').dueSoon, true);
+  assert.strictEqual(at('2026-11-14').dueSoon, true);
+  const late = at('2026-11-15');
+  assert.strictEqual(late.isLate, true);
+  assert.strictEqual(late.dueSoon, false);
+  assert.strictEqual(at('2026-10-29', { stage: 'לקוח', followUp: '2026-10-20' }).dueSoon, false);
+  assert.strictEqual(at('2026-10-29', { stage: 'לקוח', followUp: '2026-11-20' }).dueSoon, false);
+  assert.strictEqual(at('2026-10-29', { stage: 'חזרתי', followUp: '' }).dueSoon, false);
+  assert.strictEqual(gs.lateInfo_(c, ['2026-09-01', '2026-09-30'], '2026-10-29').dueSoon, false);
+});
+
+test('סיכום הבוקר: "הגיע הזמן להזמין" לפני "לא הזמינו", והצעה פתוחה בסעיף "לחזור"', () => {
+  const now = { date: '2026-10-29', stamp: '2026-10-29 07:30' };
+  const contacts = [
+    { id: 'S', name: '', business: 'מאפיית הכיכר', phone: '', stage: 'לקוח', followUp: '', created: '2026-01-01 06:00' },
+    { id: 'L', name: '', business: 'מוסך הגליל', phone: '', stage: 'לקוח', followUp: '', created: '2026-01-01 06:00' },
+    { id: 'Q', name: '', business: 'משרדי אלפא', phone: '', stage: 'נשלחה הצעה', followUp: '2026-10-29',
+      created: '2026-10-01 06:00' }
+  ];
+  const activities = ['2026-08-01', '2026-08-31', '2026-09-30']
+    .map(d => ({ contactId: 'S', type: 'הזמנה', at: d + ' 10:00' }))
+    .concat([{ contactId: 'L', type: 'הזמנה', at: '2026-07-01 10:00' },
+      { contactId: 'Q', type: 'הצעת מחיר', at: '2026-10-26 11:00' }]);
+  const d = gs.digestFor_({ contacts, activities, tasks: [] }, now);
+  assert.strictEqual(d.subject, 'CRM — 1 לחזור · 1 הגיע הזמן להזמין · 1 לא הזמינו');
+  assert.ok(d.text.indexOf('הגיע הזמן להזמין:\n• מאפיית הכיכר — אחרונה לפני 29 ימים (בדרך כלל כל 30)') >= 0, d.text);
+  assert.ok(d.text.indexOf('• משרדי אלפא — הצעת מחיר מ-26.10 · היום') >= 0, d.text);
+  assert.ok(d.text.indexOf('הגיע הזמן להזמין:') < d.text.indexOf('לא הזמינו:'), d.text);
+  const only = gs.digestFor_({ contacts: [contacts[0]], activities, tasks: [] }, now);
+  assert.strictEqual(only.subject, 'CRM — 1 הגיע הזמן להזמין');
 });
 
 // ---------- API: גיליון מדומה ----------
@@ -1827,6 +1885,32 @@ test('API: import — יבש לא כותב פריטים; אמיתי משלים �
   assert.strictEqual(JSON.parse(items())[0].id, 'ניק001');
   assert.strictEqual(app.call({ action: 'list', password: P }).activities.length, 1);
   assert.strictEqual(app.call({ action: 'import', password: P, dryRun: true }).summary.itemsFilled, 0);
+});
+
+test('quote: לחזור בעוד 3 ימים (שבת ⇒ ראשון), תאריך מוקדם נשמר, גם ללקוח; הזמנה מנקה', () => {
+  const app = loadApp();
+  const one = (x) => app.call({ action: 'list', password: P }).contacts.find(c => c.id === x);
+  const a = app.call({ action: 'agent_customer', password: P, name: 'זארה' }).id;
+  app.call(Object.assign({ action: 'quote', password: P, id: a }, QUOTE));
+  assert.strictEqual(one(a).followUp, '2026-11-18');
+  assert.strictEqual(one(a).openQuote, '2026-11-15');
+  const b = app.call({ action: 'agent_customer', password: P, name: 'מוסך הגליל' }).id;
+  app.call(Object.assign({ action: 'quote', password: P, id: b }, QUOTE,
+    { quoteId: 'Q-20261111-4822', at: '2026-11-11 09:00' }));
+  assert.strictEqual(one(b).followUp, '2026-11-15');
+  const c = app.call({ action: 'agent_customer', password: P, name: 'מאפיית הכיכר' }).id;
+  app.call({ action: 'update', password: P, id: c, fields: { followUp: '2026-11-16' } });
+  app.call(Object.assign({ action: 'quote', password: P, id: c }, QUOTE, { quoteId: 'Q-20261115-4823' }));
+  assert.strictEqual(one(c).followUp, '2026-11-16');
+  const k = app.call({ action: 'event', secret: S, event: ORDER }).id;
+  app.call(Object.assign({ action: 'quote', password: P, id: k }, QUOTE, { quoteId: 'Q-20261115-4824' }));
+  assert.strictEqual(one(k).stage, 'לקוח');
+  assert.strictEqual(one(k).followUp, '2026-11-18');
+  assert.strictEqual(one(k).openQuote, '2026-11-15');
+  app.call({ action: 'event', secret: S, event: Object.assign({}, ORDER,
+    { orderId: 'AR-20261116-222222', at: '2026-11-16 09:00' }) });
+  assert.strictEqual(one(k).followUp, '');
+  assert.strictEqual(one(k).openQuote, '');
 });
 
 let failed = 0;
