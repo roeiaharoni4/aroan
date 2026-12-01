@@ -31,7 +31,8 @@ function loadGs() {
     '   inquiryMessage_: inquiryMessage_, dueReminders_: dueReminders_,' +
     '   reminderMessage_: reminderMessage_, digestDue_: digestDue_, digestFor_: digestFor_,' +
     '   chatFromUpdates_: chatFromUpdates_, itemsJson_: itemsJson_, reconcileFor_: reconcileFor_,' +
-    '   itemsFromText_: itemsFromText_, addDays_: addDays_, openQuotes_: openQuotes_ };')();
+    '   itemsFromText_: itemsFromText_, addDays_: addDays_, openQuotes_: openQuotes_,' +
+    '   reportFor_: reportFor_, reportDue_: reportDue_, reportMessage_: reportMessage_ };')();
 }
 
 const gs = loadGs();
@@ -591,6 +592,91 @@ test('סיכום הבוקר: "הגיע הזמן להזמין" לפני "לא ה�
   assert.strictEqual(only.subject, 'CRM — 1 הגיע הזמן להזמין');
 });
 
+// ---------- דוח חודשי ----------
+
+const RR = (o) => Object.assign({ orderId: '', receivedAt: '2026-11-05 10:00', business: 'מסעדת הגפן',
+  contact: 'דנה', phone: '', notes: '', totalItems: '', totalPrice: '', shipping: '', pdf: '',
+  status: 'חדשה', items: '' }, o);
+const REPORT_ROWS = [
+  RR({ orderId: 'AR-1', totalPrice: '100', items: 'אקונומיקה (מק"ט ניק001) x6 יח׳\nגליל (מק"ט מוצ020) x2 קרטון' }),
+  RR({ orderId: 'AR-1', totalPrice: '100' }),
+  RR({ orderId: 'SL-2', business: 'משרדי אלפא', totalPrice: '300.5', items: 'אקונומיקה (מק"ט ניק001) x4 יח׳' }),
+  RR({ orderId: 'RA-3', business: 'גלילות — טומי', totalPrice: '50', items: 'גליל (מק"ט מוצ020) x1 קרטון' }),
+  RR({ orderId: 'RA-4', business: 'אמור', totalPrice: '70' }),
+  RR({ orderId: 'HM-5', totalPrice: '999' }),
+  RR({ orderId: 'AR-6', business: '', totalPrice: '999' }),
+  RR({ orderId: 'AR-12', shipping: 'איסוף עצמי', totalPrice: '999' }),
+  RR({ orderId: 'AR-7', business: 'רועי בדיקה', totalPrice: '999' }),
+  RR({ orderId: 'AR-8', status: 'בוטלה', totalPrice: '999' }),
+  RR({ orderId: 'XX-9', totalPrice: '999' }),
+  RR({ orderId: 'AR-10', receivedAt: '2026-10-20 10:00', totalPrice: '40' }),
+  RR({ orderId: 'AR-11', receivedAt: '2026-12-01 10:00', totalPrice: '40' })
+];
+const REPORT_MODEL = { contacts: [{ id: 'C1', name: 'דנה', business: 'מסעדת הגפן ושות׳', phone: '' }],
+  activities: [{ contactId: 'C1', orderId: 'AR-1', type: 'הזמנה', at: '2026-11-05 10:00' }] };
+
+test('דוח חודשי: ערוצים, מה לא נספר, החודש הקודם', () => {
+  const rep = gs.reportFor_(REPORT_ROWS, REPORT_MODEL, '2026-11');
+  assert.strictEqual(rep.month, '2026-11');
+  assert.strictEqual(rep.label, 'נובמבר 2026');
+  assert.strictEqual(rep.prevLabel, 'אוקטובר 2026');
+  assert.deepStrictEqual(rep.totals, { count: 4, amount: 520.5, site: { count: 1, amount: 100 },
+    agent: { count: 1, amount: 300.5 }, chain: { count: 2, amount: 120 } });
+  assert.deepStrictEqual(rep.prev, { count: 1, amount: 40, site: { count: 1, amount: 40 },
+    agent: { count: 0, amount: 0 }, chain: { count: 0, amount: 0 } });
+  assert.strictEqual(gs.reportFor_(REPORT_ROWS, REPORT_MODEL, '2026-01').prevLabel, 'דצמבר 2025');
+});
+
+test('דוח חודשי: לקוחות מובילים — רשת בשורה אחת, שם מה-CRM; מוצרים לפי מספר הזמנות וכמות', () => {
+  const rep = gs.reportFor_(REPORT_ROWS, REPORT_MODEL, '2026-11');
+  assert.deepStrictEqual(rep.topCustomers, [
+    { name: 'משרדי אלפא', contactId: '', orders: 1, amount: 300.5 },
+    { name: 'רשת החנויות', contactId: '', orders: 2, amount: 120 },
+    { name: 'מסעדת הגפן ושות׳', contactId: 'C1', orders: 1, amount: 100 }
+  ]);
+  assert.deepStrictEqual(rep.topProducts, [
+    { id: 'ניק001', name: 'אקונומיקה', unit: 'יח׳', orders: 2, qty: 10 },
+    { id: 'מוצ020', name: 'גליל', unit: 'קרטון', orders: 2, qty: 3 }
+  ]);
+  assert.strictEqual(rep.customers, 3);
+  const empty = gs.reportFor_(REPORT_ROWS, REPORT_MODEL, '2026-06');
+  assert.strictEqual(empty.totals.count, 0);
+  assert.deepStrictEqual(empty.topCustomers, []);
+});
+
+test('דוח חודשי: נשלח בשבוע הראשון, לא בשבת, 07:30–12:00, פעם בחודש', () => {
+  const at = (date, time) => ({ date, stamp: date + ' ' + time });
+  assert.strictEqual(gs.reportDue_(at('2026-12-01', '08:00'), null), true);
+  assert.strictEqual(gs.reportDue_(at('2026-12-01', '08:00'), '2026-11'), false);
+  assert.strictEqual(gs.reportDue_(at('2026-12-01', '08:00'), '2026-10'), true);
+  assert.strictEqual(gs.reportDue_(at('2026-12-05', '08:00'), null), false);
+  assert.strictEqual(gs.reportDue_(at('2026-12-07', '08:00'), null), true);
+  assert.strictEqual(gs.reportDue_(at('2026-12-08', '08:00'), null), false);
+  assert.strictEqual(gs.reportDue_(at('2026-12-01', '07:29'), null), false);
+  assert.strictEqual(gs.reportDue_(at('2026-12-01', '12:00'), null), false);
+  assert.strictEqual(gs.reportDue_(at('2027-01-03', '08:00'), '2026-11'), true);
+});
+
+test('דוח חודשי: מייל וטלגרם — סיכום, השוואה, ערוצים, מובילים, הערה, קישור', () => {
+  const m = gs.reportMessage_(gs.reportFor_(REPORT_ROWS, REPORT_MODEL, '2026-11'));
+  assert.strictEqual(m.subject, 'דוח חודשי — נובמבר 2026');
+  assert.strictEqual(m.url, 'https://aroam.co.il/crm-f428d7/#report=2026-11');
+  [ '4 הזמנות · 521 ₪', 'לעומת אוקטובר 2026: +3 הזמנות, +481 ₪',
+    'אתר 1 (100 ₪) · סוכן 1 (301 ₪) · רשת 2 (120 ₪)',
+    '1. משרדי אלפא — הזמנה אחת · 301 ₪', '2. רשת החנויות — 2 הזמנות · 120 ₪',
+    '1. אקונומיקה — 2 הזמנות · 10 יח׳', 'לא מהחשבוניות'
+  ].forEach(t => assert.ok(m.text.indexOf(t) >= 0, t + '\n' + m.text));
+  assert.ok(m.html.indexOf('מסעדת הגפן ושות׳') >= 0);
+  assert.ok(m.html.indexOf('dir="rtl"') >= 0);
+  assert.strictEqual(m.telegram.indexOf('דוח נובמבר 2026: 4 הזמנות · 521 ₪'), 0);
+  assert.ok(m.telegram.indexOf('3. מסעדת הגפן ושות׳ — 100 ₪') > 0, m.telegram);
+  const empty = gs.reportMessage_(gs.reportFor_([], REPORT_MODEL, '2026-06'));
+  assert.ok(empty.text.indexOf('לא נרשמו הזמנות') >= 0, empty.text);
+  assert.strictEqual(empty.text.indexOf('הלקוחות המובילים'), -1);
+  const down = gs.reportMessage_(gs.reportFor_(REPORT_ROWS, REPORT_MODEL, '2026-12'));
+  assert.ok(down.text.indexOf('לעומת נובמבר 2026: -3 הזמנות, -481 ₪') >= 0, down.text);
+});
+
 // ---------- API: גיליון מדומה ----------
 
 // גיליון בזיכרון — מספיק מה-API של SpreadsheetApp כדי להריץ את הסקריפט.
@@ -1136,7 +1222,7 @@ test('tick: שליחה שנכשלה חוזרת בריצה הבאה', () => {
 });
 
 test('tick: סיכום הבוקר נשלח פעם אחת ביום, במייל ובטלגרם', () => {
-  const app = loadApp({ props: { TELEGRAM_TOKEN: 'tok', TELEGRAM_CHAT_ID: '42' } });
+  const app = loadApp({ props: { TELEGRAM_TOKEN: 'tok', TELEGRAM_CHAT_ID: '42', LAST_REPORT: '2026-10' } });
   app.call({ action: 'event', secret: S, event: LEAD });
   app.sent.telegram.length = 0;
   app.setNow({ date: '2026-11-03', stamp: '2026-11-03 07:32' });
@@ -1911,6 +1997,43 @@ test('quote: לחזור בעוד 3 ימים (שבת ⇒ ראשון), תאריך 
     { orderId: 'AR-20261116-222222', at: '2026-11-16 09:00' }) });
   assert.strictEqual(one(k).followUp, '');
   assert.strictEqual(one(k).openQuote, '');
+});
+
+const REPORT_SHEET_ROWS = [
+  [new Date(2026, 10, 5, 9, 0), 'AR-20261105-111111', '', 'מסעדת הגפן', 'דנה', 501234567, '', '',
+    'אקונומיקה (מק"ט ניק001) x6 יח׳', 6, '120.00', 'חדשה', '', '', '', 'https://drive/a'],
+  [new Date(2026, 10, 9, 9, 0), 'RA-20261109-222222', '', 'גלילות — טומי', 'רונית', '0521111111', '', '',
+    'גליל (מק"ט מוצ020) x2 קרטון', 2, '80', 'חדשה', '', '', '', '']
+];
+
+test('API: report — חודש תקין; חודש שגוי או עתידי; בלי סיסמה', () => {
+  const app = loadApp({ orders: ordersBookWith(REPORT_SHEET_ROWS), now: { date: '2026-12-01', stamp: '2026-12-01 09:00' } });
+  const r = app.call({ action: 'report', password: P, month: '2026-11' });
+  assert.strictEqual(r.ok, true);
+  assert.strictEqual(r.report.totals.count, 2);
+  assert.strictEqual(r.report.totals.amount, 200);
+  assert.strictEqual(r.report.topProducts[0].id, 'ניק001');
+  assert.strictEqual(app.call({ action: 'report', password: P, month: '2026-12' }).ok, true);
+  assert.strictEqual(app.call({ action: 'report', password: P, month: '2027-01' }).error, 'bad month');
+  assert.strictEqual(app.call({ action: 'report', password: P, month: '2026-13' }).error, 'bad month');
+  assert.strictEqual(app.call({ action: 'report', password: P }).error, 'bad month');
+  assert.strictEqual(app.call({ action: 'report', month: '2026-11' }).error, 'unauthorized');
+});
+
+test('tick: הדוח החודשי נשלח פעם אחת, במייל ובטלגרם עם קישור למסך', () => {
+  const app = loadApp({ orders: ordersBookWith(REPORT_SHEET_ROWS),
+    props: { TELEGRAM_TOKEN: 'tok', TELEGRAM_CHAT_ID: '42', LAST_DIGEST: '2026-12-01' },
+    now: { date: '2026-12-01', stamp: '2026-12-01 07:35' } });
+  app.tick();
+  app.tick();
+  assert.strictEqual(app.sent.mails.length, 1);
+  assert.strictEqual(app.sent.mails[0].subject, 'דוח חודשי — נובמבר 2026');
+  assert.ok(app.sent.mails[0].htmlBody.indexOf('גלילות') < 0, 'הרשת בשורה אחת');
+  assert.ok(app.sent.mails[0].htmlBody.indexOf('רשת החנויות') > 0);
+  assert.strictEqual(app.sent.telegram.length, 1);
+  assert.strictEqual(app.sent.telegram[0].reply_markup.inline_keyboard[0][0].url,
+    'https://aroam.co.il/crm-f428d7/#report=2026-11');
+  assert.strictEqual(app.props.LAST_REPORT, '2026-11');
 });
 
 let failed = 0;

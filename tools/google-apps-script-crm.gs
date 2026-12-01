@@ -1394,6 +1394,246 @@ function handleImport_(dryRun) {
   return { ok: true, dryRun: false, summary: res.summary };
 }
 
+// ---------- דוח חודשי (אפיון 2026-12-01) ----------
+
+var MONTHS_HE = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט',
+  'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
+// הערוצים שנספרים: אתר (הקטלוג העסקי), דף הסוכן והרשת. HM- היא בקשה להצעה, לא הזמנה.
+var REPORT_CHANNELS = { 'AR-': 'site', 'SL-': 'agent', 'RA-': 'chain' };
+var REPORT_CHANNEL_NAMES = [['site', 'אתר'], ['agent', 'סוכן'], ['chain', 'רשת']];
+var REPORT_TOP = 10;
+var REPORT_NOTE = 'הסכומים — מההזמנות שנשלחו מהאתר, מדף הסוכן ומהרשת, לא מהחשבוניות. ' +
+  'הזמנה שהוקלדה ישירות בריווחית לא נכללת.';
+
+function monthLabel_(month) {
+  return MONTHS_HE[Number(String(month).slice(5, 7)) - 1] + ' ' + String(month).slice(0, 4);
+}
+
+function prevMonth_(month) {
+  var y = Number(month.slice(0, 4));
+  var m = Number(month.slice(5, 7)) - 1;
+  if (m === 0) { y--; m = 12; }
+  return y + '-' + (m < 10 ? '0' : '') + m;
+}
+
+function round2_(n) {
+  return Math.round(n * 100) / 100;
+}
+
+// השורות שנספרות: אתר, סוכן ורשת — בלי צרכן, שורות בדיקה ו"בוטלה". מספר שחוזר — השורה הראשונה.
+function reportRows_(rows) {
+  var seen = {};
+  return rows.filter(function (r) {
+    var id = trim_(r.orderId);
+    var ch = REPORT_CHANNELS[id.slice(0, 3)];
+    if (!ch || seen[id]) return false;
+    seen[id] = true;
+    if (normStatus_(r.status) === 'בוטלה') return false;
+    if (/בדיקה|למחוק/.test([trim_(r.business), trim_(r.contact), trim_(r.notes)].join(' '))) return false;
+    return !(ch === 'site' && (trim_(r.shipping) || !trim_(r.business)));
+  });
+}
+
+function totalsOf_(rows) {
+  var t = { count: 0, amount: 0 };
+  REPORT_CHANNEL_NAMES.forEach(function (x) { t[x[0]] = { count: 0, amount: 0 }; });
+  rows.forEach(function (r) {
+    var amount = Number(r.totalPrice) || 0;
+    var ch = t[REPORT_CHANNELS[trim_(r.orderId).slice(0, 3)]];
+    t.count++;
+    t.amount += amount;
+    ch.count++;
+    ch.amount += amount;
+  });
+  t.amount = round2_(t.amount);
+  REPORT_CHANNEL_NAMES.forEach(function (x) { t[x[0]].amount = round2_(t[x[0]].amount); });
+  return t;
+}
+
+// month — YYYY-MM. rows — מ-orderRowsFromValues_. הלקוח: הרשת כשורה אחת; אחרת איש הקשר
+// ב-CRM לפי מספר ההזמנה, ובלי התאמה — שם העסק מהשורה.
+function reportFor_(rows, model, month) {
+  var all = reportRows_(rows);
+  var inMonth = function (m) {
+    return all.filter(function (r) { return String(r.receivedAt).slice(0, 7) === m; });
+  };
+  var cur = inMonth(month).sort(function (a, b) { return cmp_(a.receivedAt, b.receivedAt); });
+  var byOrder = {};
+  model.activities.forEach(function (a) { if (a.orderId) byOrder[a.orderId] = a.contactId; });
+  var cust = {};
+  var custList = [];
+  var prod = {};
+  var prodList = [];
+  cur.forEach(function (r) {
+    var key;
+    var name;
+    var contactId = '';
+    if (trim_(r.orderId).slice(0, 3) === 'RA-') {
+      key = 'chain';
+      name = 'רשת החנויות';
+    } else {
+      var c = byOrder[r.orderId] ? contactById_(model, byOrder[r.orderId]) : null;
+      if (c) {
+        key = 'c:' + c.id;
+        name = displayName_(c);
+        contactId = c.id;
+      } else {
+        name = trim_(r.business) || trim_(r.contact) || trim_(r.orderId);
+        key = 'n:' + nameKey_(name);
+      }
+    }
+    var e = cust[key];
+    if (!e) {
+      e = cust[key] = { name: name, contactId: contactId, orders: 0, amount: 0 };
+      custList.push(e);
+    }
+    e.orders++;
+    e.amount += Number(r.totalPrice) || 0;
+    var here = {};
+    itemsFromText_(r.items).forEach(function (it) {
+      var p = prod[it.id];
+      if (!p) {
+        p = prod[it.id] = { id: it.id, name: it.name, unit: it.unit, orders: 0, qty: 0 };
+        prodList.push(p);
+      }
+      if (!here[it.id]) {
+        here[it.id] = true;
+        p.orders++;
+      }
+      p.qty = round2_(p.qty + it.qty);
+      // השם והיחידה מההזמנה האחרונה בחודש (cur ממוין מהישנה לחדשה)
+      p.name = it.name;
+      p.unit = it.unit;
+    });
+  });
+  custList.forEach(function (e) { e.amount = round2_(e.amount); });
+  custList.sort(function (a, b) { return b.amount - a.amount || b.orders - a.orders; });
+  prodList.sort(function (a, b) { return b.orders - a.orders || b.qty - a.qty; });
+  return {
+    month: month, label: monthLabel_(month), prevLabel: monthLabel_(prevMonth_(month)),
+    totals: totalsOf_(cur), prev: totalsOf_(inMonth(prevMonth_(month))),
+    topCustomers: custList.slice(0, REPORT_TOP), topProducts: prodList.slice(0, REPORT_TOP),
+    customers: custList.length
+  };
+}
+
+// 12,345 ₪ — שקלים שלמים
+function money_(n) {
+  return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + ' ₪';
+}
+
+function ordersCount_(n) {
+  return n === 1 ? 'הזמנה אחת' : n + ' הזמנות';
+}
+
+// "+3 הזמנות, +1,240 ₪"
+function reportDiff_(cur, prev) {
+  var dc = cur.count - prev.count;
+  // העיגול על הערך המוחלט — כדי שעלייה וירידה באותו סכום ייראו אותו דבר
+  var da = cur.amount - prev.amount;
+  var sign = function (n) { return n < 0 ? '-' : '+'; };
+  return sign(dc) + Math.abs(dc) + (Math.abs(dc) === 1 ? ' הזמנה' : ' הזמנות') + ', ' +
+    (Math.round(Math.abs(da)) ? sign(da) : '+') + money_(Math.abs(da));
+}
+
+function reportMessage_(rep) {
+  var t = rep.totals;
+  var url = CRM_PAGE_URL + '#report=' + rep.month;
+  var head = t.count ? ordersCount_(t.count) + ' · ' + money_(t.amount) : 'לא נרשמו הזמנות';
+  var compare = 'לעומת ' + rep.prevLabel + ': ' + reportDiff_(t, rep.prev);
+  var channels = REPORT_CHANNEL_NAMES
+    .filter(function (x) { return t[x[0]].count; })
+    .map(function (x) { return x[1] + ' ' + t[x[0]].count + ' (' + money_(t[x[0]].amount) + ')'; })
+    .join(' · ');
+  var qty = function (p) { return p.qty + (p.unit ? ' ' + p.unit : ''); };
+  var custLines = rep.topCustomers.map(function (c, i) {
+    return (i + 1) + '. ' + c.name + ' — ' + ordersCount_(c.orders) + ' · ' + money_(c.amount);
+  });
+  var prodLines = rep.topProducts.map(function (p, i) {
+    return (i + 1) + '. ' + p.name + ' — ' + ordersCount_(p.orders) + ' · ' + qty(p);
+  });
+
+  var text = ['דוח ' + rep.label, head, compare];
+  if (channels) text.push(channels);
+  if (custLines.length) text = text.concat(['', 'הלקוחות המובילים:'], custLines);
+  if (prodLines.length) text = text.concat(['', 'המוצרים המובילים:'], prodLines);
+  text.push('', REPORT_NOTE, '', 'הדוח במסך: ' + url);
+
+  var cell = 'padding:4px 10px;border-bottom:1px solid #CFDDD4;text-align:right';
+  var table = function (headRow, rows) {
+    return '<table style="border-collapse:collapse;margin:6px 0 14px;font-size:14px"><tr>' +
+      headRow.map(function (h) {
+        return '<th style="padding:4px 10px;border-bottom:2px solid #1A4231;text-align:right">' + esc_(h) + '</th>';
+      }).join('') + '</tr>' +
+      rows.map(function (r) {
+        return '<tr>' + r.map(function (v) { return '<td style="' + cell + '">' + esc_(v) + '</td>'; }).join('') + '</tr>';
+      }).join('') + '</table>';
+  };
+  var html = ['<div dir="rtl" style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6">',
+    '<h2 style="margin:0 0 6px">דוח ' + esc_(rep.label) + '</h2>',
+    '<p style="margin:0;font-size:18px"><strong>' + esc_(head) + '</strong></p>',
+    '<p style="margin:0 0 10px;color:#5B6E64">' + esc_(compare) + '</p>'];
+  if (t.count) {
+    html.push(table(['ערוץ', 'הזמנות', 'סכום'], REPORT_CHANNEL_NAMES.map(function (x) {
+      return [x[1], String(t[x[0]].count), money_(t[x[0]].amount)];
+    })));
+  }
+  if (rep.topCustomers.length) {
+    html.push('<h3 style="margin:14px 0 4px">הלקוחות המובילים</h3>', table(['#', 'לקוח', 'הזמנות', 'סכום'],
+      rep.topCustomers.map(function (c, i) { return [String(i + 1), c.name, String(c.orders), money_(c.amount)]; })));
+  }
+  if (rep.topProducts.length) {
+    html.push('<h3 style="margin:14px 0 4px">המוצרים המובילים</h3>', table(['#', 'מוצר', 'הזמנות', 'כמות'],
+      rep.topProducts.map(function (p, i) { return [String(i + 1), p.name, String(p.orders), qty(p)]; })));
+  }
+  html.push('<p style="color:#5B6E64;font-size:13px">' + esc_(REPORT_NOTE) + '</p>',
+    '<p><a href="' + esc_(url) + '">פתח את הדוח ב-CRM</a></p></div>');
+
+  var tg = ['דוח ' + rep.label + ': ' + head, compare];
+  if (channels) tg.push(channels);
+  if (rep.topCustomers.length) {
+    tg.push('', 'לקוחות מובילים:');
+    rep.topCustomers.slice(0, 3).forEach(function (c, i) { tg.push((i + 1) + '. ' + c.name + ' — ' + money_(c.amount)); });
+  }
+  return { subject: 'דוח חודשי — ' + rep.label, text: text.join('\n'), html: html.join(''),
+    telegram: tg.join('\n'), url: url };
+}
+
+// הדוח על החודש הקודם: בשבוע הראשון של החודש, לא בשבת, בחלון של סיכום הבוקר, פעם אחת
+function reportDue_(now, lastReport) {
+  var time = now.stamp.slice(11, 16);
+  return Number(now.date.slice(8, 10)) <= 7 && weekday_(now.date) !== 6 &&
+    time >= DIGEST_FROM && time < DIGEST_UNTIL && lastReport !== prevMonth_(now.date.slice(0, 7));
+}
+
+// במייל ובטלגרם. כשל בקריאת גיליון ההזמנות — LAST_REPORT לא נקבע, וננסה בריצה הבאה.
+function sendMonthlyReport_(model, now, props) {
+  var month = prevMonth_(now.date.slice(0, 7));
+  var rep;
+  try {
+    rep = reportFor_(readOrderRows_(), model, month);
+  } catch (e) {
+    Logger.log('CRM report: ' + e);
+    return;
+  }
+  props.setProperty('LAST_REPORT', month);
+  var msg = reportMessage_(rep);
+  try {
+    MailApp.sendEmail({ to: NOTIFY_EMAIL, subject: msg.subject, body: msg.text, htmlBody: msg.html });
+  } catch (e) {
+    Logger.log('CRM report mail: ' + e);
+  }
+  telegramSend_(msg.telegram, 'פתח את הדוח', msg.url);
+}
+
+function handleReport_(month) {
+  month = trim_(month);
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(month) || month > now_().date.slice(0, 7)) {
+    return { ok: false, error: 'bad month' };
+  }
+  return { ok: true, report: reportFor_(readOrderRows_(), readModel_(book_()), month) };
+}
+
 // ---------- התראות ----------
 
 function esc_(s) {
@@ -1772,6 +2012,7 @@ function tick() {
         telegramSend_(d.telegram, 'פתח את ה-CRM', CRM_PAGE_URL);
       }
     }
+    if (reportDue_(now, props.getProperty('LAST_REPORT'))) sendMonthlyReport_(model, now, props);
   } finally {
     lock.releaseLock();
   }
@@ -1901,6 +2142,7 @@ function doPost(e) {
       case 'contacts': return json_(handleContacts_());
       case 'agent_data': return json_(handleAgentData_());
       case 'orders': return json_(handleOrders_(body.days));
+      case 'report': return json_(handleReport_(body.month));
       case 'order_status': return json_(withLock_(function () {
         return handleOrderStatus_(body.orderIds, body.status);
       }));
