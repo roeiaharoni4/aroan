@@ -287,6 +287,16 @@ test('הזמנות: מסננים, ספירה, השלב הבא, קיבוץ לפי
   assert.strictEqual(C.statusSlug('סופקה'), 'back');
 });
 
+test('ייבוא: השלמת פריטים להזמנות שכבר רשומות', () => {
+  const dry = C.importLines({ created: 0, updated: 0, activities: 0, itemsFilled: 12, skipped: { existing: 40 } }, false);
+  assert.strictEqual(dry[0], 'יושלם פירוט פריטים ל-12 הזמנות שכבר רשומות.');
+  const done = C.importLines({ created: 1, updated: 0, activities: 2, itemsFilled: 1, skipped: {} }, true);
+  assert.ok(done[0].indexOf('יובאו 2') === 0, done[0]);
+  assert.strictEqual(done[1], 'הושלם פירוט פריטים להזמנה אחת שכבר רשומה.');
+  assert.strictEqual(C.importLines({ created: 0, updated: 0, activities: 0, skipped: {} }, false)[0],
+    'אין מה לייבא — הכל כבר כאן.');
+});
+
 let failed = 0;
 tests.forEach(([name, fn]) => {
   try { fn(); console.log('  V ' + name); }

@@ -1522,7 +1522,7 @@
         if ($('crm-import').hidden) return;
         if (!res.ok) { $('crm-import-body').textContent = errorText(res, 'הבדיקה נכשלה — נסו שוב.'); return; }
         renderImport(res.summary, false);
-        $('crm-import-run').hidden = !(res.summary.activities > 0);
+        $('crm-import-run').hidden = !(res.summary.activities > 0 || res.summary.itemsFilled > 0);
     }
 
     async function runImport() {

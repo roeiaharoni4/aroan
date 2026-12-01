@@ -328,11 +328,17 @@
 
     function importLines(s, done) {
         var lines = [];
-        if (!done && !s.activities) {
+        var filled = Number(s.itemsFilled) || 0;
+        if (!done && !s.activities && !filled) {
             lines.push('אין מה לייבא — הכל כבר כאן.');
-        } else {
+        } else if (s.activities || !filled) {
             lines.push((done ? 'יובאו ' : 'ייובאו ') + s.activities + ' הזמנות ובקשות: ' +
                 s.created + ' אנשי קשר חדשים, ' + s.updated + ' קיימים מתעדכנים.');
+        }
+        // הזמנות שיובאו לפני 5.11.26 בלי פריטים מקבלות אותם מהגיליון (אפיון 2026-12-01)
+        if (filled) {
+            lines.push((done ? 'הושלם' : 'יושלם') + ' פירוט פריטים ' +
+                (filled === 1 ? 'להזמנה אחת שכבר רשומה.' : 'ל-' + filled + ' הזמנות שכבר רשומות.'));
         }
         var sk = s.skipped || {};
         var names = [['chain', 'רשת החנויות'], ['committee', 'ועד העובדים'], ['consumer', 'הזמנות צרכן'],

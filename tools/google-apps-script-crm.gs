@@ -437,7 +437,7 @@ function buildImport_(model, rows, now) {
   var summary = {
     rows: rows.length, created: 0, updated: 0, activities: 0,
     skipped: { chain: 0, committee: 0, consumer: 0, test: 0, noKey: 0, unknown: 0, existing: 0 },
-    testRows: []
+    testRows: [], itemsFilled: 0
   };
   var touched = {};
   var sorted = rows.slice().sort(function (a, b) {
@@ -452,14 +452,16 @@ function buildImport_(model, rows, now) {
       }
       return;
     }
+    var items = itemsFromText_(r.items);
     var res = applyEvent_(model, {
       type: cls.kind, via: cls.via, orderId: r.orderId, at: r.receivedAt,
       business: r.business, contact: r.contact, phone: r.phone, address: r.address,
-      totalItems: r.totalItems, totalPrice: r.totalPrice, pdfUrl: r.pdf,
+      totalItems: r.totalItems, totalPrice: r.totalPrice, pdfUrl: r.pdf, items: items,
       imported: true, by: 'ייבוא'
     }, now);
     if (res.skipped) {
       summary.skipped.existing++;
+      if (fillItems_(model, r.orderId, items)) summary.itemsFilled++;
       return;
     }
     summary.activities++;
@@ -468,6 +470,46 @@ function buildImport_(model, rows, now) {
     touched[res.contact.id] = true;
   });
   return { summary: summary, touched: touched };
+}
+
+// פירוט הפריטים בגיליון ההזמנות, כפי שסקריפט ההזמנות כותב אותו — שורה לכל פריט:
+// "שם (מק"ט ID) xכמות יחידה[ | מבצע …][ | 123.45 ש"ח]". שורה שלא מתאימה — מדלגים.
+// המחיר ליחידה — מסכום השורה, כשיש (אפיון 2026-12-01).
+function itemsFromText_(text) {
+  var out = [];
+  String(text == null ? '' : text).split('\n').forEach(function (line) {
+    var m = /^(.*) \(מק"ט ([^)]+)\) x(\d+(?:\.\d+)?)(.*)$/.exec(trim_(line));
+    if (!m) return;
+    var id = trim_(m[2]);
+    var qty = Number(m[3]);
+    if (!id || !(qty > 0)) return;
+    var rest = m[4].split(' | ');
+    var total = 0;
+    rest.slice(1).forEach(function (p) {
+      var t = /^(\d+(?:\.\d+)?) ש"ח$/.exec(trim_(p));
+      if (t) total = Number(t[1]);
+    });
+    out.push({ id: id, name: trim_(m[1]).replace(/^'/, ''), qty: qty, unit: trim_(rest[0]),
+      price: total > 0 ? Math.round(total / qty * 100) / 100 : 0 });
+  });
+  return out;
+}
+
+// הזמנה שכבר רשומה בלי פריטים (יובאה לפני 5.11.26) מקבלת אותם מהגיליון. true כשמילא.
+// פריטים שכבר רשומים לא נדרסים, ומחירים לא נלמדים מכאן.
+function fillItems_(model, orderId, items) {
+  var json = itemsJson_(items);
+  if (!json) return false;
+  var id = trim_(orderId);
+  for (var i = 0; i < model.activities.length; i++) {
+    var a = model.activities[i];
+    if (a.orderId !== id) continue;
+    if (a.items) return false;
+    a.items = json;
+    a._dirty = true;
+    return true;
+  }
+  return false;
 }
 
 // ערכי גיליון ההזמנות לאובייקטים — לפי שמות העמודות ולא לפי מיקום, כדי
@@ -491,6 +533,7 @@ function orderRowsFromValues_(values) {
     phone: head.indexOf('טלפון'), address: head.indexOf('כתובת למשלוח'),
     notes: head.indexOf('הערות'), totalItems: head.indexOf('סה"כ פריטים'),
     totalPrice: head.indexOf('סה"כ לתשלום'), shipping: head.indexOf('שיטת אספקה'),
+    items: head.indexOf('פירוט פריטים'),
     pdf: head.indexOf('קובץ PDF'),
     status: head.indexOf('סטטוס'), statusAt: head.indexOf(ORDER_STATUS_AT)
   };

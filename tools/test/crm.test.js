@@ -30,7 +30,8 @@ function loadGs() {
     '   rhythmFor_: rhythmFor_, lateInfo_: lateInfo_, recomputeOrders_: recomputeOrders_,' +
     '   inquiryMessage_: inquiryMessage_, dueReminders_: dueReminders_,' +
     '   reminderMessage_: reminderMessage_, digestDue_: digestDue_, digestFor_: digestFor_,' +
-    '   chatFromUpdates_: chatFromUpdates_, itemsJson_: itemsJson_, reconcileFor_: reconcileFor_ };')();
+    '   chatFromUpdates_: chatFromUpdates_, itemsJson_: itemsJson_, reconcileFor_: reconcileFor_,' +
+    '   itemsFromText_: itemsFromText_ };')();
 }
 
 const gs = loadGs();
@@ -489,6 +490,47 @@ test('ייבוא: מיפוי לפי שמות העמודות ופירמוט תא�
   assert.strictEqual(out[0].phone, '501234567');
   assert.strictEqual(out[0].totalItems, '5');
   assert.strictEqual(out[0].pdf, 'https://drive/x');
+});
+
+test('פירוט פריטים: שורה רגילה, מבצע וסכום שורה, יחידה ריקה, סוגריים בשם, שורות שבורות', () => {
+  const text = [
+    'גליל תעשייתי חד שכבתי 5012 (מק"ט מוצ020) x4 קרטון',
+    'כוסות נייר (8B) (מק"ט חדפ006) x2 קרטון | מבצע 2+1 — 1 חינם | 136.00 ש"ח',
+    'כפפות ניטריל M (מק"ט RV-1500) x3',
+    'שורה בלי מק"ט x3',
+    'אפס (מק"ט ניק001) x0 יח׳',
+    "'-מוצר עם מקף (מק\"ט ניק002) x1 יח׳"
+  ].join('\n');
+  assert.deepStrictEqual(gs.itemsFromText_(text), [
+    { id: 'מוצ020', name: 'גליל תעשייתי חד שכבתי 5012', qty: 4, unit: 'קרטון', price: 0 },
+    { id: 'חדפ006', name: 'כוסות נייר (8B)', qty: 2, unit: 'קרטון', price: 68 },
+    { id: 'RV-1500', name: 'כפפות ניטריל M', qty: 3, unit: '', price: 0 },
+    { id: 'ניק002', name: '-מוצר עם מקף', qty: 1, unit: 'יח׳', price: 0 }
+  ]);
+  assert.deepStrictEqual(gs.itemsFromText_(''), []);
+  assert.deepStrictEqual(gs.itemsFromText_(null), []);
+});
+
+test('ייבוא: הזמנה שכבר רשומה בלי פריטים מקבלת אותם מהגיליון; עם פריטים — לא נדרסת', () => {
+  const m = emptyModel();
+  gs.buildImport_(m, [ROW], NOW);
+  const a = m.activities[0];
+  assert.strictEqual(a.items, '');
+  const withItems = Object.assign({}, ROW, { items: 'אקונומיקה 4 ליטר (מק"ט ניק001) x6 יח׳ | 30.00 ש"ח' });
+  const s1 = gs.buildImport_(m, [withItems], NOW).summary;
+  assert.strictEqual(s1.itemsFilled, 1);
+  assert.strictEqual(s1.skipped.existing, 1);
+  assert.deepStrictEqual(JSON.parse(a.items), [{ id: 'ניק001', name: 'אקונומיקה 4 ליטר', qty: 6, price: 5 }]);
+  assert.strictEqual(a._dirty, true);
+  const other = Object.assign({}, withItems, { items: 'אחר (מק"ט ניק002) x1 יח׳' });
+  assert.strictEqual(gs.buildImport_(m, [other], NOW).summary.itemsFilled, 0);
+  assert.strictEqual(JSON.parse(a.items)[0].id, 'ניק001');
+});
+
+test('ייבוא: הזמנה חדשה נכנסת עם הפריטים', () => {
+  const m = emptyModel();
+  gs.buildImport_(m, [Object.assign({}, ROW, { items: 'אקונומיקה 4 ליטר (מק"ט ניק001) x6 יח׳' })], NOW);
+  assert.deepStrictEqual(JSON.parse(m.activities[0].items), [{ id: 'ניק001', name: 'אקונומיקה 4 ליטר', qty: 6, price: 0 }]);
 });
 
 // ---------- API: גיליון מדומה ----------
@@ -1767,6 +1809,24 @@ test('סיכום הבוקר: בעיות התאמה מוסיפות סעיף ונ�
   const withTask = gs.digestFor_({ contacts: [], activities: [],
     tasks: [{ id: 'T', contactId: '', text: 'משימה', due: '2026-11-22', time: '', done: '' }] }, RNOW, ok);
   assert.ok(withTask.text.indexOf('הכל תקין') >= 0, withTask.text);
+});
+
+test('API: import — יבש לא כותב פריטים; אמיתי משלים להזמנה שכבר רשומה', () => {
+  const rows = [[new Date(2026, 8, 1, 9, 0), 'AR-20260901-111111', '', 'מסעדת הגפן', 'דנה', 501234567,
+    'המלאכה 8', '', '', 5, '120.00', 'חדשה', '', '', '', 'https://drive/a']];
+  const orders = ordersBookWith(rows);
+  const app = loadApp({ orders });
+  app.call({ action: 'import', password: P, dryRun: false });
+  orders.sheets['הזמנות'].rows[1][8] = 'אקונומיקה 4 ליטר (מק"ט ניק001) x6 יח׳';
+  const dry = app.call({ action: 'import', password: P, dryRun: true });
+  assert.strictEqual(dry.summary.itemsFilled, 1);
+  const items = () => app.call({ action: 'list', password: P }).activities[0].items;
+  assert.strictEqual(items(), '');
+  const real = app.call({ action: 'import', password: P, dryRun: false });
+  assert.strictEqual(real.summary.itemsFilled, 1);
+  assert.strictEqual(JSON.parse(items())[0].id, 'ניק001');
+  assert.strictEqual(app.call({ action: 'list', password: P }).activities.length, 1);
+  assert.strictEqual(app.call({ action: 'import', password: P, dryRun: true }).summary.itemsFilled, 0);
 });
 
 let failed = 0;
