@@ -59,7 +59,7 @@
                 encodeURIComponent('מ.ל. הנדסה'), by: 'הזמנות' },
             { id: 'A3', contactId: 'C3', at: at(-5), type: 'הצעת מחיר', text: 'שלחתי הצעת מחיר',
               orderId: '', pdf: '', quoteLink: '', by: 'עמוד' },
-            { id: 'A4', contactId: 'C5', at: at(-30), type: 'הזמנה', text: '18 פריטים',
+            { id: 'A4', contactId: 'C5', at: at(-30), type: 'הזמנה', text: '18 פריטים · 120.00 ₪',
               orderId: 'AR-' + day(-30).replace(/-/g, '') + '-123456',
               pdf: 'https://drive.google.com/file/d/example2/view', quoteLink: '', by: 'הזמנות',
               // פריטי ההזמנה לכפתור "קובץ לריווחית" (סבב 88): מזהים אמיתיים מ-products.csv,
@@ -72,6 +72,7 @@
             // פריט מריווחית שנשמר לפני 12.11.26 עם מספר הפריט (1500) — בכרטיס הוא צריך לקבל
             // את המספר הקטלוגי מהרשימה שהועלתה (אפיון 2026-11-12)
             Object.assign(order('A5', 'C6', -10, 'SL-' + day(-10).replace(/-/g, '') + '-654321'), {
+              text: '2 פריטים · 157.00 ₪ · מדף הסוכן',
               items: JSON.stringify([{ id: 'חדפ006', name: 'כוסות נייר 8B - 1000 יח׳', qty: 2, price: 68 },
                   { id: 'RV-1500', name: 'כפפות ניטריל M', qty: 3, price: 7, rivhit: '1500' }]) }),
             order('A6', 'C8', -100, 'AR-' + day(-100).replace(/-/g, '') + '-111111'),
@@ -136,7 +137,19 @@
         }
         return info;
     }
-    const withLate = (c) => Object.assign(clone(c), lateFor(c));
+    // כמו openQuotes_ בסקריפט: הצעת מחיר אחרונה שמאוחרת מההזמנה האחרונה
+    function openQuoteOf(c) {
+        let q = '';
+        let o = '';
+        db.activities.forEach(a => {
+            if (a.contactId !== c.id) return;
+            const d = a.at.slice(0, 10);
+            if (a.type === 'הצעת מחיר' && d > q) q = d;
+            if (a.type === 'הזמנה' && d > o) o = d;
+        });
+        return q && (!o || q > o) ? q : '';
+    }
+    const withLate = (c) => Object.assign(clone(c), lateFor(c), { openQuote: openQuoteOf(c) });
     function recount(c) {
         const mine = db.activities.filter(a => a.contactId === c.id && a.type === 'הזמנה');
         c.orders = String(mine.length);
@@ -258,6 +271,37 @@
             }
             case 'orders':
                 return { ok: true, orders: clone(db.orders) };
+            case 'report': {
+                // דוח קבוע, שמשתנה מעט לפי החודש; לפני יוני 2026 — חודש ריק
+                const m = String(b.month || '');
+                const C = window.CrmCore;
+                if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(m) || m > today.slice(0, 7)) return { ok: false, error: 'bad month' };
+                const zero = { count: 0, amount: 0 };
+                if (m < '2026-06') {
+                    return { ok: true, report: { month: m, label: C.monthLabel(m), prevLabel: C.monthLabel(C.prevMonthOf(m)),
+                        totals: { count: 0, amount: 0, site: zero, agent: zero, chain: zero },
+                        prev: { count: 0, amount: 0, site: zero, agent: zero, chain: zero },
+                        topCustomers: [], topProducts: [], customers: 0 } };
+                }
+                const n = Number(m.slice(5, 7));
+                return { ok: true, report: { month: m, label: C.monthLabel(m), prevLabel: C.monthLabel(C.prevMonthOf(m)),
+                    totals: { count: 10 + n, amount: 9000 + n * 100.5, site: { count: 4, amount: 1200 },
+                        agent: { count: 4 + n, amount: 6900 + n * 100.5 }, chain: { count: 2, amount: 900 } },
+                    prev: { count: 20, amount: 11100, site: { count: 5, amount: 1300 },
+                        agent: { count: 13, amount: 8900 }, chain: { count: 2, amount: 900 } },
+                    topCustomers: [
+                        { name: 'משרדי אלפא', contactId: 'C6', orders: 4, amount: 3200 },
+                        { name: 'רשת החנויות', contactId: '', orders: 2, amount: 900 },
+                        { name: 'גן שושנים', contactId: 'C5', orders: 2, amount: 640.5 },
+                        { name: 'לקוח שאינו ב-CRM', contactId: '', orders: 1, amount: 180 }
+                    ],
+                    topProducts: [
+                        { id: 'מוצ020', name: 'גליל תעשייתי חד שכבתי 5012', unit: 'קרטון', orders: 9, qty: 31 },
+                        { id: 'ניק001', name: 'אקונומיקה 4 ליטר', unit: 'יח׳', orders: 7, qty: 42 },
+                        { id: 'חדפ006', name: 'כוסות נייר 8B - 1000 יח׳', unit: 'קרטון', orders: 5, qty: 12.5 }
+                    ],
+                    customers: 12 } };
+            }
             case 'order_status': {
                 const all = ['חדשה', 'נקלטה בריווחית', 'סופקה', 'חשבונית הופקה', 'בוטלה'];
                 if (all.indexOf(b.status) < 0) return { ok: false, error: 'bad status' };

@@ -355,6 +355,26 @@ test('מה הלקוח קונה: קטגוריה פעם אחת להזמנה, פר�
   assert.strictEqual(C.categoryStats([], 'C1', products).withItems, 0);
 });
 
+test('דוח: 12 החודשים האחרונים, הנוכחי מסומן; ברירת המחדל — החודש הקודם', () => {
+  const months = C.reportMonths('2026-12-01', 12);
+  assert.strictEqual(months.length, 12);
+  assert.deepStrictEqual(months[0], { month: '2026-12', label: 'דצמבר 2026 (עד היום)', current: true });
+  assert.deepStrictEqual(months[1], { month: '2026-11', label: 'נובמבר 2026', current: false });
+  assert.strictEqual(months[11].month, '2026-01');
+  assert.strictEqual(C.reportMonths('2027-02-10', 3)[2].month, '2026-12');
+  assert.strictEqual(C.defaultReportMonth('2026-12-01'), '2026-11');
+  assert.strictEqual(C.defaultReportMonth('2027-01-15'), '2026-12');
+  assert.strictEqual(C.monthLabel('2026-05'), 'מאי 2026');
+});
+
+test('דוח: ההפרש מהחודש הקודם — כמו במייל', () => {
+  const t = (count, amount) => ({ count, amount });
+  assert.strictEqual(C.reportDiff(t(23, 12340.5), t(20, 11100)), '+3 הזמנות, +1,241 ₪');
+  assert.strictEqual(C.reportDiff(t(19, 100), t(20, 580.5)), '-1 הזמנה, -481 ₪');
+  assert.strictEqual(C.reportDiff(t(5, 100.2), t(5, 100)), '+0 הזמנות, +0 ₪');
+  assert.strictEqual(C.reportDiff(t(5, 100), null), '');
+});
+
 let failed = 0;
 tests.forEach(([name, fn]) => {
   try { fn(); console.log('  V ' + name); }

@@ -536,6 +536,40 @@
         };
     }
 
+    // ---------- דוח חודשי (אפיון 2026-12-01) ----------
+
+    var MONTHS_HE = ['ינואר', 'פברואר', 'מרץ', 'אפריל', 'מאי', 'יוני', 'יולי', 'אוגוסט',
+        'ספטמבר', 'אוקטובר', 'נובמבר', 'דצמבר'];
+    function monthLabel(month) {
+        return MONTHS_HE[Number(String(month).slice(5, 7)) - 1] + ' ' + String(month).slice(0, 4);
+    }
+    function prevMonthOf(month) {
+        var y = Number(month.slice(0, 4));
+        var m = Number(month.slice(5, 7)) - 1;
+        if (m === 0) { y--; m = 12; }
+        return y + '-' + pad(m);
+    }
+    // n החודשים האחרונים, מהנוכחי אחורה
+    function reportMonths(today, n) {
+        var out = [];
+        var m = today.slice(0, 7);
+        for (var i = 0; i < n; i++) {
+            out.push({ month: m, label: monthLabel(m) + (i === 0 ? ' (עד היום)' : ''), current: i === 0 });
+            m = prevMonthOf(m);
+        }
+        return out;
+    }
+    function defaultReportMonth(today) { return prevMonthOf(today.slice(0, 7)); }
+    // "+3 הזמנות, +1,240 ₪" — כמו reportDiff_ בסקריפט
+    function reportDiff(cur, prev) {
+        if (!cur || !prev) return '';
+        var dc = cur.count - prev.count;
+        var da = cur.amount - prev.amount;
+        var sign = function (n) { return n < 0 ? '-' : '+'; };
+        return sign(dc) + Math.abs(dc) + (Math.abs(dc) === 1 ? ' הזמנה' : ' הזמנות') + ', ' +
+            (Math.round(Math.abs(da)) ? sign(da) : '+') + formatShekel(Math.abs(da));
+    }
+
     var CrmCore = {
         STAGES: STAGES, FILTERS: FILTERS, MANUAL_SOURCES: MANUAL_SOURCES, CHANNELS: CHANNELS,
         OUTCOMES: OUTCOMES, ymd: ymd, addDays: addDays, daysBetween: daysBetween,
@@ -556,7 +590,8 @@
         orderCounts: orderCounts, nextStatus: nextStatus, nextStatusLabel: nextStatusLabel,
         statusSlug: statusSlug, groupOrdersByDay: groupOrdersByDay, orderRowSub: orderRowSub,
         orderAmount: orderAmount, spendStats: spendStats, formatShekel: formatShekel, spendLine: spendLine,
-        categoryStats: categoryStats
+        categoryStats: categoryStats, monthLabel: monthLabel, prevMonthOf: prevMonthOf,
+        reportMonths: reportMonths, defaultReportMonth: defaultReportMonth, reportDiff: reportDiff
     };
     if (typeof module !== 'undefined' && module.exports) module.exports = CrmCore;
     else root.CrmCore = CrmCore;

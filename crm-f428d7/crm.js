@@ -51,8 +51,12 @@
         outcome: null, form: null, orderForm: null, taskForm: null, afterPop: null, lastFocus: null,
         rivhit: null, rivhitCodes: null, rivhitCatalogs: null,
         itemsUpload: null, itemsStored: 0, merge: null,
-        orders: null, ordersFilter: 'open', ordersSel: new Set(), ordersLoading: false, ordersOpen: null
+        orders: null, ordersFilter: 'open', ordersSel: new Set(), ordersLoading: false, ordersOpen: null,
+        reports: {}, reportMonth: null
     };
+    // כמו REPORT_NOTE בסקריפט
+    const REPORT_NOTE = 'הסכומים — מההזמנות שנשלחו מהאתר, מדף הסוכן ומהרשת, לא מהחשבוניות. ' +
+        'הזמנה שהוקלדה ישירות בריווחית לא נכללת.';
 
     const $ = (id) => document.getElementById(id);
     function el(tag, cls, text) {
@@ -270,6 +274,7 @@
         closeMenu();
         $('crm-list-view').hidden = true;
         $('crm-orders-view').hidden = true;
+        $('crm-report-view').hidden = true;
         $('crm-card-view').hidden = false;
         renderCard();
         window.scrollTo(0, 0);
@@ -461,7 +466,8 @@
     function rerender() {
         if (!S.password) return;
         const hadFocus = document.activeElement && document.activeElement !== document.body;
-        if (!$('crm-orders-view').hidden) renderOrders(); else if (S.openId && !$('crm-card-view').hidden) renderCard();
+        if (!$('crm-report-view').hidden) renderReport();
+        else if (!$('crm-orders-view').hidden) renderOrders(); else if (S.openId && !$('crm-card-view').hidden) renderCard();
         else renderList();
         // הרינדור בונה את הכרטיס או הרשימה מחדש, והאלמנט שהיה בפוקוס נעלם —
         // בלי זה המקלדת וקורא המסך נזרקים לתחילת העמוד אחרי כל שמירה
@@ -765,6 +771,7 @@
         closeMenu();
         $('crm-list-view').hidden = true;
         $('crm-card-view').hidden = true;
+        $('crm-report-view').hidden = true;
         $('crm-orders-view').hidden = false;
         window.scrollTo(0, 0);
         $('crm-orders-title').focus();
@@ -929,6 +936,122 @@
     }
 
     // ---------- משימות ----------
+
+    // ---------- דוח חודשי (אפיון 2026-12-01) ----------
+
+    function openReport(month) {
+        const m = month || S.reportMonth || C.defaultReportMonth(S.today);
+        history.pushState({ crm: 'report', month: m }, '', '#report=' + m);
+        showReport(m);
+    }
+
+    function showReport(month) {
+        S.openId = null;
+        S.reportMonth = month || S.reportMonth || C.defaultReportMonth(S.today);
+        closeMenu();
+        $('crm-list-view').hidden = true;
+        $('crm-card-view').hidden = true;
+        if (!$('crm-orders-view').hidden) hideOrders();
+        const wasHidden = $('crm-report-view').hidden;
+        $('crm-report-view').hidden = false;
+        const sel = $('crm-report-month');
+        sel.textContent = '';
+        const months = C.reportMonths(S.today, 12);
+        if (!months.some(x => x.month === S.reportMonth)) {
+            months.push({ month: S.reportMonth, label: C.monthLabel(S.reportMonth), current: false });
+        }
+        months.forEach(x => {
+            const o = el('option', '', x.label);
+            o.value = x.month;
+            sel.appendChild(o);
+        });
+        sel.value = S.reportMonth;
+        if (wasHidden) {
+            window.scrollTo(0, 0);
+            $('crm-report-title').focus();
+        }
+        if (S.reports[S.reportMonth]) renderReport(); else loadReport(S.reportMonth);
+    }
+
+    function hideReport() {
+        $('crm-report-view').hidden = true;
+    }
+
+    async function loadReport(month) {
+        $('crm-report-body').textContent = '';
+        $('crm-report-status').textContent = 'טוען…';
+        const res = await api('report', { month: month });
+        if (S.reportMonth !== month) return;
+        if (!res.ok) {
+            $('crm-report-status').textContent = res.error === 'network'
+                ? 'אין חיבור — הדוח לא נטען.' : 'הדוח לא נטען — נסו שוב.';
+            return;
+        }
+        S.reports[month] = res.report;
+        renderReport();
+    }
+
+    function reportTable(head, rows) {
+        const table = el('table', 'crm-table');
+        const tr = el('tr');
+        head.forEach(h => {
+            const th = el('th', '', h);
+            th.scope = 'col';
+            tr.appendChild(th);
+        });
+        const thead = el('thead');
+        thead.appendChild(tr);
+        table.appendChild(thead);
+        const tbody = el('tbody');
+        rows.forEach(r => {
+            const row = el('tr');
+            r.forEach(v => {
+                const td = el('td');
+                if (v instanceof Node) td.appendChild(v); else td.textContent = v;
+                row.appendChild(td);
+            });
+            tbody.appendChild(row);
+        });
+        table.appendChild(tbody);
+        return table;
+    }
+
+    function renderReport() {
+        const host = $('crm-report-body');
+        const rep = S.reports[S.reportMonth];
+        if (!rep) return;
+        $('crm-report-status').textContent = '';
+        host.textContent = '';
+        const t = rep.totals;
+        const count = (n) => (n === 1 ? 'הזמנה אחת' : n + ' הזמנות');
+        host.appendChild(el('p', 'crm-report-total', t.count
+            ? count(t.count) + ' · ' + C.formatShekel(t.amount) : 'לא נרשמו הזמנות בחודש הזה.'));
+        host.appendChild(el('p', 'crm-hint', 'לעומת ' + rep.prevLabel + ': ' + C.reportDiff(t, rep.prev)));
+        if (t.count) {
+            host.appendChild(el('h2', 'crm-label', 'לפי ערוץ'));
+            host.appendChild(reportTable(['ערוץ', 'הזמנות', 'סכום'],
+                [['אתר', 'site'], ['סוכן', 'agent'], ['רשת', 'chain']]
+                    .map(([name, k]) => [name, String(t[k].count), C.formatShekel(t[k].amount)])));
+        }
+        if (rep.topCustomers.length) {
+            host.appendChild(el('h2', 'crm-label', 'הלקוחות המובילים'));
+            host.appendChild(reportTable(['#', 'לקוח', 'הזמנות', 'סכום'], rep.topCustomers.map((c, i) => {
+                let name = c.name;
+                if (c.contactId && byId(c.contactId)) {
+                    name = el('button', 'crm-link-btn crm-inline-link', c.name);
+                    name.type = 'button';
+                    name.addEventListener('click', () => openCard(c.contactId));
+                }
+                return [String(i + 1), name, String(c.orders), C.formatShekel(c.amount)];
+            })));
+        }
+        if (rep.topProducts.length) {
+            host.appendChild(el('h2', 'crm-label', 'המוצרים המובילים'));
+            host.appendChild(reportTable(['#', 'מוצר', 'הזמנות', 'כמות'], rep.topProducts.map((p, i) =>
+                [String(i + 1), p.name, String(p.orders), p.qty + (p.unit ? ' ' + p.unit : '')])));
+        }
+        host.appendChild(el('p', 'crm-hint crm-report-note', REPORT_NOTE));
+    }
 
     function taskRow(t, inCard) {
         const li = el('li', 'crm-row crm-task-row');
@@ -1389,9 +1512,13 @@
             else $('main-content').focus({ preventScroll: true });
         }
         if (st.crm === 'orders') {
+            hideReport();
             if ($('crm-orders-view').hidden) showOrders();
+        } else if (st.crm === 'report') {
+            showReport(st.month);
         } else {
             if (!$('crm-orders-view').hidden) hideOrders();
+            if (!$('crm-report-view').hidden) hideReport();
             const cardId = st.crm === 'card' || st.crm === 'overlay' ? st.id : null;
             if (cardId && byId(cardId)) {
                 if (S.openId !== cardId || $('crm-card-view').hidden) showCard(cardId);
@@ -1410,6 +1537,9 @@
         const m = /^#c=(.+)$/.exec(hash);
         history.replaceState({ crm: 'list' }, '', location.pathname);
         if (hash === '#orders') { openOrders(); return; }
+        // הקישור מהמייל ומהטלגרם של הדוח החודשי
+        const rm = /^#report(?:=(\d{4}-(?:0[1-9]|1[0-2])))?$/.exec(hash);
+        if (rm) { openReport(rm[1]); return; }
         if (!m) return;
         const id = decodeURIComponent(m[1]);
         if (byId(id)) openCard(id);
@@ -1789,6 +1919,14 @@
         });
         $('crm-back').addEventListener('click', () => history.back());
         $('crm-orders-btn').addEventListener('click', openOrders);
+        $('crm-report-btn').addEventListener('click', () => openReport());
+        $('crm-report-back').addEventListener('click', () => history.back());
+        $('crm-report-month').addEventListener('change', (e) => {
+            const m = e.target.value;
+            history.replaceState({ crm: 'report', month: m }, '', '#report=' + m);
+            S.reportMonth = m;
+            if (S.reports[m]) renderReport(); else loadReport(m);
+        });
         $('crm-orders-back').addEventListener('click', () => history.back());
         $('crm-orders-refresh').addEventListener('click', loadOrders);
         $('crm-orders-clear').addEventListener('click', () => { S.ordersSel.clear(); renderOrders(); });
