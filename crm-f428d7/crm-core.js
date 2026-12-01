@@ -458,6 +458,84 @@
         return parts.filter(Boolean).join(' · ');
     }
 
+    // ---------- סכומים וקטגוריות בכרטיס (אפיון 2026-12-01) ----------
+
+    // הסכום שבטקסט של הזמנה ("12 פריטים · 345.00 ₪ · מדף הסוכן"), כפי שהסקריפט כותב
+    // אותו. הזמנה שנרשמה ידנית — בלי סכום.
+    function orderAmount(a) {
+        if (!a || a.type !== 'הזמנה') return 0;
+        var m = /(\d+(?:\.\d+)?) ₪/.exec(String(a.text || ''));
+        return m ? Number(m[1]) : 0;
+    }
+    function spendStats(activities, contactId, today) {
+        var r = { month: 0, year: 0, avg: 0, priced: 0, unpriced: 0 };
+        var sum = 0;
+        (activities || []).forEach(function (a) {
+            if (!a || a.contactId !== contactId || a.type !== 'הזמנה') return;
+            var n = orderAmount(a);
+            if (!n) { r.unpriced++; return; }
+            r.priced++;
+            sum += n;
+            var d = String(a.at || '');
+            if (d.slice(0, 4) === today.slice(0, 4)) {
+                r.year += n;
+                if (d.slice(0, 7) === today.slice(0, 7)) r.month += n;
+            }
+        });
+        r.avg = r.priced ? sum / r.priced : 0;
+        return r;
+    }
+    function formatShekel(n) {
+        return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + ' ₪';
+    }
+    // "החודש 1,240 ₪ · השנה 8,930 ₪ · הזמנה ממוצעת 412 ₪"; בלי אף הזמנה עם סכום — ריק
+    function spendLine(s) {
+        if (!s || !s.priced) return '';
+        var line = 'החודש ' + formatShekel(s.month) + ' · השנה ' + formatShekel(s.year) +
+            ' · הזמנה ממוצעת ' + formatShekel(s.avg);
+        if (s.unpriced) line += ' (' + (s.unpriced === 1 ? 'הזמנה אחת' : s.unpriced + ' הזמנות') + ' בלי סכום)';
+        return line;
+    }
+    var OTHER_CATEGORY = 'פריטים מריווחית';
+    // לכל קטגוריה — בכמה הזמנות של הלקוח הופיע ממנה לפחות פריט אחד. פריט שאינו בקטלוג
+    // (RV- או מוצר שנמחק) — "פריטים מריווחית". notBought — בסדר הקטגוריות ב-products.csv.
+    function categoryStats(activities, contactId, products) {
+        var catOf = {};
+        var order = [];
+        (products || []).forEach(function (p) {
+            if (!p || !p.category) return;
+            catOf[p.id] = p.category;
+            if (order.indexOf(p.category) < 0) order.push(p.category);
+        });
+        var counts = {};
+        var withItems = 0;
+        (activities || []).forEach(function (a) {
+            if (!a || a.contactId !== contactId || a.type !== 'הזמנה' || !a.items) return;
+            var items;
+            try { items = JSON.parse(a.items); } catch (e) { return; }
+            if (!Array.isArray(items) || !items.length) return;
+            withItems++;
+            var here = {};
+            items.forEach(function (it) {
+                var cat = catOf[it && it.id] || OTHER_CATEGORY;
+                if (here[cat]) return;
+                here[cat] = true;
+                counts[cat] = (counts[cat] || 0) + 1;
+            });
+        });
+        var bought = Object.keys(counts).map(function (k) { return { category: k, orders: counts[k] }; })
+            .sort(function (a, b) {
+                return b.orders - a.orders ||
+                    (a.category === OTHER_CATEGORY ? 1 : 0) - (b.category === OTHER_CATEGORY ? 1 : 0) ||
+                    order.indexOf(a.category) - order.indexOf(b.category);
+            });
+        return {
+            bought: bought,
+            notBought: order.filter(function (k) { return !counts[k]; }),
+            withItems: withItems
+        };
+    }
+
     var CrmCore = {
         STAGES: STAGES, FILTERS: FILTERS, MANUAL_SOURCES: MANUAL_SOURCES, CHANNELS: CHANNELS,
         OUTCOMES: OUTCOMES, ymd: ymd, addDays: addDays, daysBetween: daysBetween,
@@ -476,7 +554,9 @@
         itemsUploadWarning: itemsUploadWarning,
         ORDER_STATUSES: ORDER_STATUSES, ORDER_FILTERS: ORDER_FILTERS, filterOrders: filterOrders,
         orderCounts: orderCounts, nextStatus: nextStatus, nextStatusLabel: nextStatusLabel,
-        statusSlug: statusSlug, groupOrdersByDay: groupOrdersByDay, orderRowSub: orderRowSub
+        statusSlug: statusSlug, groupOrdersByDay: groupOrdersByDay, orderRowSub: orderRowSub,
+        orderAmount: orderAmount, spendStats: spendStats, formatShekel: formatShekel, spendLine: spendLine,
+        categoryStats: categoryStats
     };
     if (typeof module !== 'undefined' && module.exports) module.exports = CrmCore;
     else root.CrmCore = CrmCore;

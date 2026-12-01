@@ -324,6 +324,8 @@
         host.appendChild(mergeLine);
         host.appendChild(actions(c, false));
         host.appendChild(ordersBlock(c));
+        const cats = categoriesBlock(c);
+        if (cats) host.appendChild(cats);
         host.appendChild(pricesBlock(c));
         // שמות המוצרים מ-products.csv, פעם אחת
         if (S.products === null && !S.productsLoading) {
@@ -475,12 +477,34 @@
         const wrap = el('div', 'crm-orders');
         wrap.appendChild(el('h2', 'crm-label', 'הזמנות'));
         wrap.appendChild(el('p', 'crm-orders-line', C.ordersLine(c)));
+        // מהסכום שבכל הזמנה — לא מהחשבוניות (אפיון 2026-12-01)
+        const spend = C.spendLine(C.spendStats(S.activities, c.id, S.today));
+        if (spend) wrap.appendChild(el('p', 'crm-orders-spend', spend));
         const late = C.lateLabel(c);
         if (late) wrap.appendChild(el('span', 'crm-late-tag', late));
         const rec = el('button', 'crm-btn crm-btn-small', 'רשום הזמנה');
         rec.type = 'button';
         rec.addEventListener('click', () => openOrderForm(c.id));
         wrap.appendChild(rec);
+        return wrap;
+    }
+
+    // הקטגוריות שהלקוח קונה ומה עוד לא — מהפריטים שנשמרו בהזמנות (אפיון 2026-12-01).
+    // רק אחרי שהקטלוג נטען, אחרת כל פריט היה נראה כמו "פריטים מריווחית".
+    function categoriesBlock(c) {
+        if (!S.products) return null;
+        const st = C.categoryStats(S.activities, c.id, S.products);
+        if (!st.withItems) return null;
+        const wrap = el('div', 'crm-cats');
+        wrap.appendChild(el('h2', 'crm-label', 'מה הלקוח קונה'));
+        const ul = el('ul', 'crm-cat-list');
+        st.bought.forEach(b => ul.appendChild(el('li', 'crm-cat', b.category + ' · ' + b.orders)));
+        wrap.appendChild(ul);
+        if (st.notBought.length) {
+            wrap.appendChild(el('p', 'crm-orders-line', 'עוד לא קנה מאיתנו: ' + st.notBought.join(', ')));
+        }
+        wrap.appendChild(el('p', 'crm-hint', 'לפי ' +
+            (st.withItems === 1 ? 'הזמנה אחת' : st.withItems + ' הזמנות') + ' עם פירוט פריטים'));
         return wrap;
     }
 
@@ -577,7 +601,8 @@
         try {
             const res = await fetch('/data/products.csv?t=' + Date.now(), { cache: 'no-store' });
             S.products = res.ok
-                ? R.parseCsv(await res.text()).filter(p => p.id && p.name).map(p => ({ id: p.id, name: p.name }))
+                ? R.parseCsv(await res.text()).filter(p => p.id && p.name)
+                    .map(p => ({ id: p.id, name: p.name, category: p.category || '' }))
                 : [];
         } catch (e) { S.products = []; }
         return S.products;

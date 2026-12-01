@@ -304,6 +304,57 @@ test('שורה: הצעה פתוחה במקום המקור; בתצוגת הזמנ
   assert.strictEqual(C.subLine(mk({ source: 'אתר' }), TODAY, false), 'דנה · אתר · אתמול');
 });
 
+test('סכום הזמנה: מהטקסט; ידנית ולא הזמנה — 0', () => {
+  assert.strictEqual(C.orderAmount({ type: 'הזמנה', text: '12 פריטים · 345.00 ₪ · מדף הסוכן' }), 345);
+  assert.strictEqual(C.orderAmount({ type: 'הזמנה', text: 'דרך שיחה' }), 0);
+  assert.strictEqual(C.orderAmount({ type: 'הצעת מחיר', text: '2 פריטים · 147.50 ₪' }), 0);
+  assert.strictEqual(C.orderAmount(null), 0);
+});
+
+test('סכומים בכרטיס: החודש, השנה, ממוצע, הזמנות בלי סכום', () => {
+  const acts = [
+    { contactId: 'C1', type: 'הזמנה', at: '2026-11-01 10:00', text: '5 פריטים · 100.00 ₪' },
+    { contactId: 'C1', type: 'הזמנה', at: '2026-10-01 10:00', text: '5 פריטים · 300.00 ₪' },
+    { contactId: 'C1', type: 'הזמנה', at: '2025-12-01 10:00', text: '5 פריטים · 1200.00 ₪' },
+    { contactId: 'C1', type: 'הזמנה', at: '2026-11-02 10:00', text: 'דרך שיחה' },
+    { contactId: 'C1', type: 'הצעת מחיר', at: '2026-11-02 10:00', text: '1 פריטים · 50.00 ₪' },
+    { contactId: 'C2', type: 'הזמנה', at: '2026-11-01 10:00', text: '5 פריטים · 999.00 ₪' }
+  ];
+  const st = C.spendStats(acts, 'C1', TODAY);
+  assert.strictEqual(st.month, 100);
+  assert.strictEqual(st.year, 400);
+  assert.strictEqual(Math.round(st.avg), 533);
+  assert.strictEqual(st.priced, 3);
+  assert.strictEqual(st.unpriced, 1);
+  assert.strictEqual(C.spendLine(st), 'החודש 100 ₪ · השנה 400 ₪ · הזמנה ממוצעת 533 ₪ (הזמנה אחת בלי סכום)');
+  assert.strictEqual(C.spendLine(C.spendStats(acts, 'C9', TODAY)), '');
+  assert.strictEqual(C.formatShekel(12345.6), '12,346 ₪');
+});
+
+test('מה הלקוח קונה: קטגוריה פעם אחת להזמנה, פריטים מריווחית, מה עוד לא קנה', () => {
+  const products = [
+    { id: 'ניק001', name: 'א', category: 'ניקיון' }, { id: 'ניק002', name: 'ב', category: 'ניקיון' },
+    { id: 'מוצ020', name: 'ג', category: 'מוצרי נייר' }, { id: 'חדפ006', name: 'ד', category: 'חד פעמי ואריזות' },
+    { id: 'ציו001', name: 'ה', category: 'ציוד משרדי' }
+  ];
+  const it = (ids) => JSON.stringify(ids.map(id => ({ id, name: id, qty: 1, price: 0 })));
+  const acts = [
+    { contactId: 'C1', type: 'הזמנה', items: it(['ניק001', 'ניק002', 'מוצ020']) },
+    { contactId: 'C1', type: 'הזמנה', items: it(['ניק001', 'RV-1500']) },
+    { contactId: 'C1', type: 'הזמנה', items: it(['נמחק999']) },
+    { contactId: 'C1', type: 'הזמנה', items: '' },
+    { contactId: 'C1', type: 'הזמנה', items: '{שבור' },
+    { contactId: 'C1', type: 'הצעת מחיר', items: it(['חדפ006']) },
+    { contactId: 'C2', type: 'הזמנה', items: it(['ציו001']) }
+  ];
+  const st = C.categoryStats(acts, 'C1', products);
+  assert.deepStrictEqual(st.bought, [{ category: 'ניקיון', orders: 2 }, { category: 'פריטים מריווחית', orders: 2 },
+    { category: 'מוצרי נייר', orders: 1 }]);
+  assert.deepStrictEqual(st.notBought, ['חד פעמי ואריזות', 'ציוד משרדי']);
+  assert.strictEqual(st.withItems, 3);
+  assert.strictEqual(C.categoryStats([], 'C1', products).withItems, 0);
+});
+
 let failed = 0;
 tests.forEach(([name, fn]) => {
   try { fn(); console.log('  V ' + name); }

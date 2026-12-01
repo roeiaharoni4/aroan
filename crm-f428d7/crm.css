@@ -272,6 +272,16 @@ h2.crm-label, p.crm-label, label.crm-label {
 .crm-orders { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
 .crm-orders h2, .crm-orders-line { flex: 1 1 100%; margin-bottom: 0; }
 .crm-late-tag { font-size: 0.88rem; font-weight: 700; color: var(--crm-late); }
+.crm-orders-spend { flex: 1 1 100%; margin: 0; font-weight: 700; }
+
+/* --- מה הלקוח קונה (אפיון 2026-12-01) --- */
+.crm-cats { margin-top: 0.4rem; }
+.crm-cat-list { list-style: none; display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.4rem 0; padding: 0; }
+.crm-cat {
+    padding: 0.2rem 0.7rem; border: 1px solid var(--crm-border); border-radius: 999px;
+    background: var(--crm-surface); font-size: 0.9rem;
+}
+.crm-cats .crm-orders-line { margin: 0.2rem 0 0; }
 .crm-btn-small { min-height: 40px; padding: 0.45rem 0.9rem; }
 .crm-cancel-order {
     justify-self: start; display: inline-flex; align-items: center;
