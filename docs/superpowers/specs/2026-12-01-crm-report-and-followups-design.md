@@ -33,7 +33,7 @@
 ### בסקריפט ה-CRM
 
 - `orderRowsFromValues_` קורא גם את `פירוט פריטים` (שדה `items`).
-- `reportFor_(rows, model, month)` — טהורה. `month` = `YYYY-MM`. מחזירה `{ month, label, totals, prev, channels, topCustomers, topProducts }` (`label` — "נובמבר 2026").
+- `reportFor_(rows, model, month)` — טהורה. `month` = `YYYY-MM`. מחזירה `{ month, label, prevLabel, totals, prev, topCustomers, topProducts, customers }`; `totals` כולל את הפילוח לערוצים (`site`, `agent`, `chain`). `label` — "נובמבר 2026".
 - פעולה `report` `{month}` (עם סיסמה). חודש לא תקין או עתידי ⇒ `bad month`.
 - **שליחה חודשית** ב-`tick`: `reportDue_(now, lastReport)` — יום 1–7 בחודש, לא שבת, בין 07:30 ל-12:00, ו-`LAST_REPORT` (Script Properties) שונה מהחודש הקודם. `LAST_REPORT` נקבע לפני השליחה, כמו בסיכום הבוקר. כשל בקריאת הגיליון — נרשם ביומן, והדוח ינסה שוב בריצה הבאה (`LAST_REPORT` לא נקבע).
   - **מייל:** "דוח חודשי — נובמבר 2026", טבלאות HTML (RTL), וקישור למסך.
