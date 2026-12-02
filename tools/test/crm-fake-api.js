@@ -4,6 +4,8 @@
      await new Promise(r => { const s = document.createElement('script');
        s.src = '/tools/test/crm-fake-api.js'; s.onload = r; document.head.appendChild(s); });
    ואז להיכנס עם הסיסמה test-password-1234.
+   בדף הסוכן (/agent/) — לטעון קודם את /crm-f428d7/crm-core.js, ולשמור
+   aroam_crm_key = test-password-1234 ב-localStorage.
    מתגים: window.__crmFailNext = true (הבקשה הבאה שאינה list נכשלת),
    window.__crmOffline = true (כשל רשת), window.__crmCalls (כל הבקשות).
    הקצב והאיחור מחושבים כמו lateInfo_ בסקריפט, כדי שרישום וביטול הזמנה ישנו את התצוגה. */
@@ -41,7 +43,7 @@
               created: at(-60), lastActivity: at(-30), orders: '1', lastOrder: day(-30) },
             { id: 'C6', name: 'דוד', business: 'משרדי אלפא', phone: '0541112222', email: '', address: '',
               stage: 'לקוח', followUp: day(20), source: 'ייבוא', created: at(-80), lastActivity: at(-10),
-              orders: '1', lastOrder: day(-10), rivhitNo: '1234' },
+              orders: '1', lastOrder: day(-10), rivhitNo: '1234', paymentTerms: 'שוטף + 30' },
             { id: 'C7', name: 'נועה', business: '', phone: '0549998888', email: '', address: '',
               stage: 'לא רלוונטי', followUp: '', source: 'אחר', created: at(-15), lastActivity: at(-14),
               orders: '0', lastOrder: '' },
@@ -75,9 +77,18 @@
               text: '2 פריטים · 157.00 ₪ · מדף הסוכן',
               items: JSON.stringify([{ id: 'חדפ006', name: 'כוסות נייר 8B - 1000 יח׳', qty: 2, price: 68 },
                   { id: 'RV-1500', name: 'כפפות ניטריל M', qty: 3, price: 7, rivhit: '1500' }]) }),
-            order('A6', 'C8', -100, 'AR-' + day(-100).replace(/-/g, '') + '-111111'),
-            order('A7', 'C8', -70, 'AR-' + day(-70).replace(/-/g, '') + '-222222'),
-            order('A8', 'C8', -50, 'AR-' + day(-50).replace(/-/g, '') + '-333333')
+            // "בדרך כלל" (אפיון 2026-12-02): 5012 בשלושתן, אקונומיקה בשתיים, ומוצר שנמחק מהקטלוג
+            Object.assign(order('A6', 'C8', -100, 'AR-' + day(-100).replace(/-/g, '') + '-111111'), {
+              items: JSON.stringify([{ id: 'מוצ020', name: 'גליל תעשייתי חד שכבתי 5012', qty: 4, price: 0 },
+                  { id: 'ניק001', name: 'אקונומיקה 4 ליטר', qty: 6, price: 0 },
+                  { id: 'ישן999', name: 'מוצר שנמחק', qty: 2, price: 0 }]) }),
+            Object.assign(order('A7', 'C8', -70, 'AR-' + day(-70).replace(/-/g, '') + '-222222'), {
+              items: JSON.stringify([{ id: 'מוצ020', name: 'גליל תעשייתי חד שכבתי 5012', qty: 5, price: 0 },
+                  { id: 'ישן999', name: 'מוצר שנמחק', qty: 2, price: 0 }]) }),
+            Object.assign(order('A8', 'C8', -50, 'AR-' + day(-50).replace(/-/g, '') + '-333333'), {
+              items: JSON.stringify([{ id: 'מוצ020', name: 'גליל תעשייתי חד שכבתי 5012', qty: 4, price: 0 },
+                  { id: 'ניק001', name: 'אקונומיקה 4 ליטר', qty: 8, price: 0 },
+                  { id: 'חדפ006', name: 'כוסות נייר 8B - 1000 יח׳', qty: 1, price: 0 }]) })
         ],
         tasks: [
             { id: 'T1', contactId: 'C4', text: 'לשלוח דוגמאות של כוסות נייר', due: today, time: '',
@@ -156,12 +167,39 @@
         c.lastOrder = mine.reduce((m, a) => (a.at.slice(0, 10) > m ? a.at.slice(0, 10) : m), '');
     }
 
-    const AGENT_KEYS = ['id', 'name', 'business', 'phone', 'address', 'stage', 'orders', 'lastOrder', 'rivhitNo', 'phones'];
+    const AGENT_KEYS = ['id', 'name', 'business', 'phone', 'address', 'stage', 'orders', 'lastOrder', 'rivhitNo',
+        'phones', 'paymentTerms'];
     const agentContact = (x) => {
         const o = {};
         AGENT_KEYS.forEach(k => { o[k] = x[k] == null ? '' : String(x[k]); });
         return o;
     };
+    // כמו usualFor_ בסקריפט
+    function usualOf(orders) {
+        const byId = {};
+        orders.forEach(o => {
+            const k = o.orderId || '@' + o.at;
+            if (!byId[k] || o.at > byId[k].at) byId[k] = o;
+        });
+        const recent = Object.values(byId).sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0)).slice(0, 6);
+        if (recent.length < 2) return [];
+        const stats = {};
+        recent.forEach(o => {
+            const seen = {};
+            o.items.forEach(it => {
+                const qty = Number(it.qty);
+                if (!it.id || !(qty > 0) || seen[it.id]) return;
+                seen[it.id] = true;
+                (stats[it.id] = stats[it.id] || { id: it.id, name: it.name || it.id, qtys: [] }).qtys.push(qty);
+            });
+        });
+        return Object.values(stats).filter(s => s.qtys.length >= 2).map(s => {
+            const q = s.qtys.slice().sort((a, b) => a - b);
+            const m = Math.floor(q.length / 2);
+            const med = q.length % 2 ? q[m] : (q[m - 1] + q[m]) / 2;
+            return { id: s.id, name: s.name, qty: Math.max(1, Math.round(med)), times: s.qtys.length, of: recent.length };
+        }).sort((a, b) => b.times - a.times || b.qty - a.qty || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)).slice(0, 30);
+    }
     const OWN = ['0526000158', '036346236', '0506444290'];
     const keyOf = (s) => String(s || '').trim().replace(/\s+/g, ' ').toLowerCase();
     // כמו learnPrices_ בסקריפט: מוחק רק ב-prices_set (ידני), ו-fill לא דורס
@@ -217,11 +255,14 @@
             case 'agent_data': {
                 const last = {};
                 const quotes = [];
+                const orders = {};
                 db.activities.forEach(a => {
                     if (!a.items || (a.type !== 'הזמנה' && a.type !== 'הצעת מחיר')) return;
                     let items;
                     try { items = JSON.parse(a.items); } catch (e) { return; }
                     if (!items || !items.length) return;
+                    if (a.type === 'הזמנה') (orders[a.contactId] = orders[a.contactId] || [])
+                        .push({ at: a.at, orderId: a.orderId, items: items });
                     const key = a.type === 'הזמנה' ? 'order' : 'quote';
                     if (key === 'order' && String(a.orderId).indexOf('SL-') !== 0) {
                         items = items.map(it => Object.assign({}, it, { price: 0 }));
@@ -231,9 +272,11 @@
                     if (key === 'quote') quotes.push({ contactId: a.contactId, at: a.at, orderId: a.orderId, text: a.text, items: items });
                 });
                 quotes.sort((x, y) => (x.at < y.at ? 1 : x.at > y.at ? -1 : 0));
+                const usual = {};
+                Object.keys(orders).forEach(id => { const u = usualOf(orders[id]); if (u.length) usual[id] = u; });
                 return { ok: true, contacts: db.contacts.map(agentContact),
                     prices: db.prices.map(p => [p.contactId, p.productId, p.price, p.updated]),
-                    last: last, quotes: quotes.slice(0, 50) };
+                    last: last, quotes: quotes.slice(0, 50), usual: usual };
             }
             case 'agent_customer': {
                 const name = String(b.name || '').trim();
@@ -268,6 +311,41 @@
                 if (c.stage !== 'לקוח') c.stage = 'נשלחה הצעה';
                 items.forEach(it => setPrice(c.id, it, 'הצעה', when, false));
                 return { ok: true };
+            }
+            // כמו handleVisit_ בסקריפט (אפיון 2026-12-02)
+            case 'visit': {
+                if (!/^V[a-z0-9]{6,30}$/.test(String(b.visitId || ''))) return { ok: false, error: 'bad visit' };
+                if (!c) return { ok: false, error: 'not found' };
+                if (db.activities.some(a => a.id === b.visitId)) return { ok: true, duplicate: true };
+                const labels = { talked: 'דיברנו', quote_left: 'השארתי הצעת מחיר', not_relevant: 'לא רלוונטי' };
+                if (!Object.prototype.hasOwnProperty.call(labels, b.outcome)) return { ok: false, error: 'bad outcome' };
+                const when = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(b.at || '') ? b.at : stamp();
+                const d0 = when.slice(0, 10);
+                const CC = window.CrmCore;
+                if (b.outcome === 'talked') {
+                    const days = { tomorrow: 1, three: 3, week: 7 };
+                    let f;
+                    if (b.follow === 'date') {
+                        f = String(b.followUp || '');
+                        if (!/^\d{4}-\d{2}-\d{2}$/.test(f) || f < d0) return { ok: false, error: 'bad date' };
+                    } else if (Object.prototype.hasOwnProperty.call(days, b.follow)) {
+                        f = CC.addDays(d0, days[b.follow], true);
+                    } else return { ok: false, error: 'bad follow' };
+                    if (c.stage === 'חדש') c.stage = 'חזרתי';
+                    c.followUp = f;
+                } else if (b.outcome === 'quote_left') {
+                    if (c.stage !== 'לקוח') c.stage = 'נשלחה הצעה';
+                    c.followUp = CC.addDays(d0, 3, true);
+                } else {
+                    c.stage = 'לא רלוונטי';
+                    c.followUp = '';
+                }
+                const note = String(b.note || '').trim().slice(0, 500);
+                db.activities.push({ id: b.visitId, contactId: c.id, at: when, type: 'ביקור',
+                    text: labels[b.outcome] + (note ? ' — ' + note : ''), orderId: '', pdf: '', quoteLink: '',
+                    by: 'דף הסוכן' });
+                if (!c.lastActivity || when > c.lastActivity) c.lastActivity = when;
+                return { ok: true, contact: withLate(c) };
             }
             case 'orders':
                 return { ok: true, orders: clone(db.orders) };
@@ -345,6 +423,7 @@
                     if (rv && !(/^\d{1,5}$/.test(rv) && Number(rv) > 0)) return { ok: false, error: 'bad rivhit' };
                     f.rivhitNo = rv;
                 }
+                if ('paymentTerms' in f) f.paymentTerms = String(f.paymentTerms || '').trim().slice(0, 100);
                 if ('phone' in f) {
                     const p = phoneOf(f.phone);
                     const other = p && db.contacts.find(x => x.phone === p && x.id !== c.id);
@@ -376,7 +455,7 @@
                 const to = db.contacts.find(x => x.id === b.to);
                 if (!from || !to) return { ok: false, error: 'not found' };
                 if (from.id === to.id) return { ok: false, error: 'same contact' };
-                ['name', 'business', 'email', 'address', 'rivhitNo'].forEach(k => { if (!to[k] && from[k]) to[k] = from[k]; });
+                ['name', 'business', 'email', 'address', 'rivhitNo', 'paymentTerms'].forEach(k => { if (!to[k] && from[k]) to[k] = from[k]; });
                 const extra = String(to.phones || '').split(/\s+/).filter(Boolean);
                 [from.phone].concat(String(from.phones || '').split(/\s+/)).filter(Boolean).forEach(p => {
                     if (p === to.phone || extra.includes(p)) return;
