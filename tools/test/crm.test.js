@@ -32,7 +32,8 @@ function loadGs() {
     '   reminderMessage_: reminderMessage_, digestDue_: digestDue_, digestFor_: digestFor_,' +
     '   chatFromUpdates_: chatFromUpdates_, itemsJson_: itemsJson_, reconcileFor_: reconcileFor_,' +
     '   itemsFromText_: itemsFromText_, addDays_: addDays_, openQuotes_: openQuotes_,' +
-    '   reportFor_: reportFor_, reportDue_: reportDue_, reportMessage_: reportMessage_ };')();
+    '   reportFor_: reportFor_, reportDue_: reportDue_, reportMessage_: reportMessage_,' +
+    '   usualFor_: usualFor_, visitFields_: visitFields_ };')();
 }
 
 const gs = loadGs();
@@ -2079,6 +2080,63 @@ test('מיזוג: תנאי תשלום מושלמים לכרטיס בלי תנא�
   s.app.call({ action: 'update', password: P, id: s.fresh, fields: { paymentTerms: 'שוטף + 30' } });
   s.app.call({ action: 'merge', password: P, from: s.fresh, to: s.existing });
   assert.strictEqual(s.app.call({ action: 'list', password: P }).contacts[0].paymentTerms, 'מזומן');
+});
+
+const UO = (at, orderId, items) => ({ at, orderId, items });
+
+test('בדרך כלל: מוצר בשתי הזמנות לפחות; פחות משתי הזמנות — ריק; השם מהאחרונה', () => {
+  assert.deepStrictEqual(gs.usualFor_([UO('2026-11-01 09:00', 'AR-1', [{ id: 'a', name: 'א', qty: 2 }])]), []);
+  const r = gs.usualFor_([
+    UO('2026-11-01 09:00', 'AR-1', [{ id: 'a', name: 'א', qty: 2 }, { id: 'b', name: 'ב', qty: 1 }]),
+    UO('2026-11-10 09:00', 'SL-2', [{ id: 'a', name: 'א חדש', qty: 4 }])
+  ]);
+  assert.deepStrictEqual(r, [{ id: 'a', name: 'א חדש', qty: 3, times: 2, of: 2 }]);
+  assert.deepStrictEqual(gs.usualFor_(undefined), []);
+});
+
+test('בדרך כלל: חציון — אי-זוגי, זוגי עם עיגול, לפחות 1', () => {
+  const r = gs.usualFor_([
+    UO('2026-11-01 09:00', 'A1', [{ id: 'a', qty: 1 }, { id: 'b', qty: 1 }, { id: 'c', qty: 0.4 }]),
+    UO('2026-11-02 09:00', 'A2', [{ id: 'a', qty: 10 }, { id: 'b', qty: 2 }, { id: 'c', qty: 0.4 }]),
+    UO('2026-11-03 09:00', 'A3', [{ id: 'a', qty: 3 }])
+  ]);
+  assert.deepStrictEqual(Object.fromEntries(r.map(x => [x.id, x.qty])), { a: 3, b: 2, c: 1 });
+  assert.strictEqual(r.find(x => x.id === 'c').name, 'c', 'בלי שם — המזהה');
+});
+
+test('בדרך כלל: אותו מספר הזמנה פעם אחת; רק 6 האחרונות; מיון ותקרת 30', () => {
+  assert.deepStrictEqual(gs.usualFor_([
+    UO('2026-11-01 09:00', 'AR-1', [{ id: 'a', qty: 1 }]),
+    UO('2026-11-01 09:05', 'AR-1', [{ id: 'a', qty: 1 }]),
+    UO('2026-11-02 09:00', 'AR-2', [{ id: 'b', qty: 1 }])
+  ]), []);
+  const eight = [];
+  for (let i = 1; i <= 8; i++) {
+    eight.push(UO('2026-10-0' + i + ' 09:00', 'O' + i,
+      i <= 2 ? [{ id: 'old', qty: 1 }, { id: 'x', qty: 1 }] : [{ id: 'x', qty: 1 }]));
+  }
+  assert.deepStrictEqual(gs.usualFor_(eight).map(x => [x.id, x.times, x.of]), [['x', 6, 6]]);
+  const many = [];
+  for (let n = 0; n < 2; n++) {
+    many.push(UO('2026-11-0' + (n + 1) + ' 09:00', 'M' + n,
+      Array.from({ length: 35 }, (_, i) => ({ id: 'p' + String(i).padStart(2, '0'), qty: i < 2 ? 5 : 1 }))));
+  }
+  many.push(UO('2026-11-05 09:00', 'M9', [{ id: 'p34', qty: 1 }]));
+  const s = gs.usualFor_(many);
+  assert.strictEqual(s.length, 30);
+  assert.deepStrictEqual(s.slice(0, 4).map(x => x.id), ['p34', 'p00', 'p01', 'p02']);
+});
+
+test('agent_data: "בדרך כלל" לכל כרטיס עם שתי הזמנות עם פריטים', () => {
+  const app = loadApp();
+  const id = app.call({ action: 'event', secret: S, event: SL_EVENT }).id;
+  app.setNow({ date: '2026-11-20', stamp: '2026-11-20 09:00' });
+  app.call({ action: 'event', secret: S, event: Object.assign({}, ORDER, { orderId: 'AR-20261120-222222',
+    items: [{ id: 'חדפ014', name: 'מזלג קשיח', qty: 60, price: 4 }] }) });
+  const other = app.call({ action: 'agent_customer', password: P, name: 'זארה' }).id;
+  const d = app.call({ action: 'agent_data', password: P });
+  assert.deepStrictEqual(d.usual[id], [{ id: 'חדפ014', name: 'מזלג קשיח', qty: 70, times: 2, of: 2 }]);
+  assert.strictEqual(d.usual[other], undefined);
 });
 
 let failed = 0;

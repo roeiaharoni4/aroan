@@ -91,6 +91,11 @@ var MERGE_DAYS = 3;
 var DEFAULT_LATE_DAYS = 45;
 // הצעת מחיר מדף הסוכן — לחזור אליה אחרי 3 ימים, כמו 'שלחתי הצעת מחיר' בעמוד (אפיון 2026-12-01)
 var QUOTE_FOLLOW_DAYS = 3;
+// "מה הלקוח מזמין בדרך כלל" בדף הסוכן (אפיון 2026-12-02): מוצר שהופיע לפחות ב-2 מתוך
+// 6 ההזמנות האחרונות של הכרטיס. הכמות — החציון. עד 30 מוצרים.
+var USUAL_ORDERS = 6;
+var USUAL_MIN_TIMES = 2;
+var USUAL_MAX = 30;
 
 // התראות (אפיון 2026-11-03). הטוקן והצ'אט של הבוט — ב-Script Properties בלבד:
 // TELEGRAM_TOKEN (רועי מדביק), TELEGRAM_CHAT_ID (setupNotifications שומרת).
@@ -830,17 +835,66 @@ function handleContacts_() {
   };
 }
 
+// orders: [{ at, orderId, items }] של כרטיס אחד, items כבר מפוענח. בלי מחיר ובלי יחידה —
+// המחיר בדף הוא של הלקוח, והיחידה לא נשמרת בפריטים (itemsJson_), ולכן הדף לוקח אותה מהקטלוג.
+function usualFor_(orders) {
+  var byId = {};
+  (orders || []).forEach(function (o) {
+    if (!o || !o.items || !o.items.length) return;
+    var key = trim_(o.orderId) || ('@' + o.at);
+    if (!byId[key] || o.at > byId[key].at) byId[key] = o;
+  });
+  var recent = Object.keys(byId).map(function (k) { return byId[k]; })
+    .sort(function (a, b) { return a.at < b.at ? 1 : a.at > b.at ? -1 : 0; })
+    .slice(0, USUAL_ORDERS);
+  if (recent.length < USUAL_MIN_TIMES) return [];
+  var stats = {};
+  // מהחדשה לישנה — השם נלקח מההזמנה הראשונה שבה המוצר נפגש
+  recent.forEach(function (o) {
+    var seen = {};
+    o.items.forEach(function (it) {
+      var id = trim_(it && it.id);
+      var qty = Number(it && it.qty);
+      if (!id || !(qty > 0) || seen[id]) return;
+      seen[id] = true;
+      var s = stats[id] || (stats[id] = { id: id, name: trim_(it.name) || id, qtys: [] });
+      s.qtys.push(qty);
+    });
+  });
+  return Object.keys(stats).map(function (id) { return stats[id]; })
+    .filter(function (s) { return s.qtys.length >= USUAL_MIN_TIMES; })
+    .map(function (s) {
+      var q = s.qtys.slice().sort(function (a, b) { return a - b; });
+      var mid = Math.floor(q.length / 2);
+      var median = q.length % 2 ? q[mid] : (q[mid - 1] + q[mid]) / 2;
+      return { id: s.id, name: s.name, qty: Math.max(1, Math.round(median)),
+        times: s.qtys.length, of: recent.length };
+    })
+    .sort(function (a, b) {
+      return b.times - a.times || b.qty - a.qty || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+    })
+    .slice(0, USUAL_MAX);
+}
+
+// שלד — המימוש במשימה 3
+function visitFields_() { return { error: 'bad outcome' }; }
+
 // כל מה שדף הסוכן צריך, בקריאה אחת (אפיון 2026-11-15): הלקוחות, המחירים, ההזמנה
-// וההצעה האחרונות של כל כרטיס, ו-50 ההצעות האחרונות לחלון "היסטוריה".
+// וההצעה האחרונות של כל כרטיס, ו-50 ההצעות האחרונות לחלון "היסטוריה", ו"בדרך כלל"
+// לכל כרטיס (אפיון 2026-12-02).
 function handleAgentData_() {
   var model = readModel_(book_());
   var last = {};
   var quotes = [];
+  var orders = {};
   model.activities.forEach(function (a) {
     if (!a.items || (a.type !== 'הזמנה' && a.type !== 'הצעת מחיר')) return;
     var items;
     try { items = JSON.parse(a.items); } catch (e) { return; }
     if (!items || !items.length) return;
+    if (a.type === 'הזמנה') {
+      (orders[a.contactId] || (orders[a.contactId] = [])).push({ at: a.at, orderId: a.orderId, items: items });
+    }
     var key = a.type === 'הזמנה' ? 'order' : 'quote';
     // הזמנה מהאתר: המחיר בה הוא מהמחירון הכללי — "ההזמנה הקודמת" לא תדרוס מחיר מוסכם
     if (key === 'order' && String(a.orderId).indexOf('SL-') !== 0) {
@@ -858,12 +912,18 @@ function handleAgentData_() {
     }
   });
   quotes.sort(function (x, y) { return x.at < y.at ? 1 : x.at > y.at ? -1 : 0; });
+  var usual = {};
+  Object.keys(orders).forEach(function (id) {
+    var list = usualFor_(orders[id]);
+    if (list.length) usual[id] = list;
+  });
   return {
     ok: true,
     contacts: model.contacts.map(function (c) { return publicOf_(c, AGENT_CONTACT_KEYS); }),
     prices: model.prices.map(function (p) { return [p.contactId, p.productId, p.price, p.updated]; }),
     last: last,
-    quotes: quotes.slice(0, 50)
+    quotes: quotes.slice(0, 50),
+    usual: usual
   };
 }
 
