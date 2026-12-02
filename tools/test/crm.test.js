@@ -1495,7 +1495,7 @@ test('מיזוג: פעולות ומשימות עוברות, שדות נשמרי�
   assert.ok(/מסעדת הגפן — סניף/.test(log[0].text) && /0549998888/.test(log[0].text), log[0].text);
   assert.strictEqual(list.tasks.length, 1);
   assert.strictEqual(list.tasks[0].contactId, existing);
-  assert.deepStrictEqual(app.crm.sheets['אנשי קשר'].rows[0].slice(-1), ['טלפונים נוספים']);
+  assert.deepStrictEqual(app.crm.sheets['אנשי קשר'].rows[0].slice(-2), ['טלפונים נוספים', 'תנאי תשלום']);
 });
 
 test('מיזוג: הזמנה הבאה מהטלפון שמוזג מגיעה לכרטיס הקיים, עם מספר הלקוח שלו', () => {
@@ -2034,6 +2034,51 @@ test('tick: הדוח החודשי נשלח פעם אחת, במייל ובטלג�
   assert.strictEqual(app.sent.telegram[0].reply_markup.inline_keyboard[0][0].url,
     'https://aroam.co.il/crm-f428d7/#report=2026-11');
   assert.strictEqual(app.props.LAST_REPORT, '2026-11');
+});
+
+// ---------- דף הסוכן: תנאי תשלום, "בדרך כלל", ביקור (אפיון 2026-12-02) ----------
+
+test('תנאי תשלום: עדכון, חיתוך ל-100, ריק מותר; בכותרות בסוף; ב-agent_data', () => {
+  const app = loadApp();
+  const id = app.call({ action: 'agent_customer', password: P, name: 'זארה' }).id;
+  let r = app.call({ action: 'update', password: P, id, fields: { paymentTerms: '  שוטף + 30  ' } });
+  assert.strictEqual(r.ok, true, JSON.stringify(r));
+  assert.strictEqual(r.contact.paymentTerms, 'שוטף + 30');
+  r = app.call({ action: 'update', password: P, id, fields: { paymentTerms: 'א'.repeat(150) } });
+  assert.strictEqual(r.contact.paymentTerms.length, 100);
+  r = app.call({ action: 'update', password: P, id, fields: { paymentTerms: '' } });
+  assert.strictEqual(r.contact.paymentTerms, '');
+  app.call({ action: 'update', password: P, id, fields: { paymentTerms: 'שוטף + 30' } });
+  const d = app.call({ action: 'agent_data', password: P });
+  assert.strictEqual(d.contacts[0].paymentTerms, 'שוטף + 30');
+  assert.strictEqual(app.call({ action: 'contacts', password: P }).contacts[0].paymentTerms, 'שוטף + 30');
+  assert.deepStrictEqual(app.crm.sheets['אנשי קשר'].rows[0].slice(-2), ['טלפונים נוספים', 'תנאי תשלום']);
+});
+
+test('תנאי תשלום: גיליון קיים בלי העמודה מקבל אותה בסוף, והשורה הקיימת נקראת', () => {
+  const crm = fakeBook();
+  const sh = crm.insertSheet('אנשי קשר');
+  sh.rows.push(['מזהה', 'שם', 'עסק', 'טלפון', 'אימייל', 'כתובת', 'שלב', 'לחזור בתאריך', 'מקור', 'נוצר',
+    'פעולה אחרונה', 'הזמנות', 'הזמנה אחרונה', 'מספר לקוח בריווחית', 'טלפונים נוספים']);
+  sh.rows.push(['C1', 'דנה', 'מסעדת הגפן', '0501234567', '', '', 'לקוח', '', 'אתר', '2026-10-01 09:00',
+    '2026-10-01 09:00', '1', '2026-10-01', '', '']);
+  const app = loadApp({ crm });
+  const c = app.call({ action: 'list', password: P }).contacts[0];
+  assert.strictEqual(c.business, 'מסעדת הגפן');
+  assert.strictEqual(c.paymentTerms, '');
+  assert.strictEqual(sh.rows[0][15], 'תנאי תשלום');
+});
+
+test('מיזוג: תנאי תשלום מושלמים לכרטיס בלי תנאים, ולא דורסים תנאים קיימים', () => {
+  let s = mergeSetup();
+  s.app.call({ action: 'update', password: P, id: s.fresh, fields: { paymentTerms: 'שוטף + 30' } });
+  s.app.call({ action: 'merge', password: P, from: s.fresh, to: s.existing });
+  assert.strictEqual(s.app.call({ action: 'list', password: P }).contacts[0].paymentTerms, 'שוטף + 30');
+  s = mergeSetup();
+  s.app.call({ action: 'update', password: P, id: s.existing, fields: { paymentTerms: 'מזומן' } });
+  s.app.call({ action: 'update', password: P, id: s.fresh, fields: { paymentTerms: 'שוטף + 30' } });
+  s.app.call({ action: 'merge', password: P, from: s.fresh, to: s.existing });
+  assert.strictEqual(s.app.call({ action: 'list', password: P }).contacts[0].paymentTerms, 'מזומן');
 });
 
 let failed = 0;

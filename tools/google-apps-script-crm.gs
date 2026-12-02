@@ -31,18 +31,21 @@ var ORDERS_SHEET = 'הזמנות';
 // עמודות חדשות — רק בסוף השורה, כדי שגיליון קיים לא יזוז (sheet_ משלים את הכותרות).
 // rivhitNo = מספר הלקוח בריווחית; items = פריטי הזמנה מהאתר (JSON מקוצר) לקובץ הקליטה (סבב 88).
 // phones = טלפונים נוספים, מנורמלים ומופרדים ברווח — מכרטיסים שמוזגו לכרטיס הזה (סבב 93).
+// paymentTerms = תנאי התשלום בהצעת המחיר מדף הסוכן; ריק = ברירת המחדל בדף (אפיון 2026-12-02).
 var CONTACT_HEADERS = ['מזהה', 'שם', 'עסק', 'טלפון', 'אימייל', 'כתובת', 'שלב',
   'לחזור בתאריך', 'מקור', 'נוצר', 'פעולה אחרונה', 'הזמנות', 'הזמנה אחרונה', 'מספר לקוח בריווחית',
-  'טלפונים נוספים'];
+  'טלפונים נוספים', 'תנאי תשלום'];
 var CONTACT_KEYS = ['id', 'name', 'business', 'phone', 'email', 'address', 'stage',
-  'followUp', 'source', 'created', 'lastActivity', 'orders', 'lastOrder', 'rivhitNo', 'phones'];
+  'followUp', 'source', 'created', 'lastActivity', 'orders', 'lastOrder', 'rivhitNo', 'phones',
+  'paymentTerms'];
 var PHONES_MAX = 5;
 // המספרים של העסק עצמו (נייד/וואטסאפ, משרד, נוסף). הם לא מזהים לקוח: כשאין לרועי
 // טלפון של לקוח הוא מקליד את שלו, וכך הזמנה של "זארה" נרשמה תחת "קר פרי" (15.11.26).
 var OWN_PHONES = ['0526000158', '036346236', '0506444290'];
 // השדות שדף הסוכן מקבל ב-contacts — בלי פעולות ומשימות
 var AGENT_CONTACT_KEYS = ['id', 'name', 'business', 'phone', 'address', 'stage',
-  'orders', 'lastOrder', 'rivhitNo', 'phones'];
+  'orders', 'lastOrder', 'rivhitNo', 'phones', 'paymentTerms'];
+var PAYMENT_TERMS_MAX = 100;
 var ACTIVITY_HEADERS = ['מזהה פעולה', 'מזהה איש קשר', 'תאריך', 'סוג', 'פירוט',
   'מספר הזמנה', 'PDF', 'קישור הצעה', 'נוצר ע"י', 'פריטים'];
 var ACTIVITY_KEYS = ['id', 'contactId', 'at', 'type', 'text', 'orderId', 'pdf',
@@ -172,7 +175,7 @@ function blankContact_(at) {
   return {
     id: newId_('C'), name: '', business: '', phone: '', email: '', address: '',
     stage: 'חדש', followUp: '', source: '', created: at, lastActivity: at,
-    orders: '0', lastOrder: '', rivhitNo: '', phones: ''
+    orders: '0', lastOrder: '', rivhitNo: '', phones: '', paymentTerms: ''
   };
 }
 
@@ -999,6 +1002,7 @@ function applyFields_(model, c, f) {
     if (rv && !(/^\d{1,5}$/.test(rv) && Number(rv) > 0)) return { ok: false, error: 'bad rivhit' };
     next.rivhitNo = rv;
   }
+  if ('paymentTerms' in f) next.paymentTerms = trim_(f.paymentTerms).slice(0, PAYMENT_TERMS_MAX);
   if ('name' in next || 'business' in next) {
     var name = 'name' in next ? next.name : c.name;
     var business = 'business' in next ? next.business : c.business;
@@ -1111,7 +1115,7 @@ function handleMerge_(fromId, toId) {
   if (!from || !to) return { ok: false, error: 'not found' };
   if (from.id === to.id) return { ok: false, error: 'same contact' };
   var now = now_();
-  ['name', 'business', 'email', 'address', 'rivhitNo'].forEach(function (k) {
+  ['name', 'business', 'email', 'address', 'rivhitNo', 'paymentTerms'].forEach(function (k) {
     if (!trim_(to[k]) && trim_(from[k])) to[k] = from[k];
   });
   var extra = extraPhones_(to);
