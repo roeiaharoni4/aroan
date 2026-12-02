@@ -131,6 +131,31 @@ test('עזרים: טלפון, שם וחותמת', () => {
   assert.strictEqual(A.stampOf(new Date(2026, 10, 5, 7, 3)), '2026-11-05 07:03');
 });
 
+test('מיזוג: תנאי תשלום ו"בדרך כלל" — תמיד מה-CRM', () => {
+  const usual = [{ id: 'חדפ014', name: 'מזלג', qty: 70, times: 2, of: 2 }];
+  const r = A.mergeAgentData([], DATA({ contacts: [CONTACT({ paymentTerms: ' שוטף + 30 ' })], usual: { C1: usual } }),
+    null, {});
+  assert.strictEqual(r.list[0].paymentTerms, 'שוטף + 30');
+  assert.deepStrictEqual(r.list[0].usual, usual);
+  const r2 = A.mergeAgentData(r.list, DATA(), null, {});
+  assert.strictEqual(r2.list[0].paymentTerms, '');
+  assert.deepStrictEqual(r2.list[0].usual, [], 'רשימה שנעלמה ב-CRM נמחקת');
+});
+
+test('בדרך כלל: מצב לכל שורה — להוספה, בסל, לא בקטלוג', () => {
+  const rows = A.usualRows([
+    { id: 'a', name: 'א', qty: 6, times: 3, of: 4 },
+    { id: 'b', name: 'ב', qty: 2.4, times: 2, of: 4 },
+    { id: 'c', name: '', qty: 0, times: 2, of: 4 },
+    null
+  ], { b: 5 }, ['a', 'b']);
+  assert.deepStrictEqual(rows.map(r => [r.id, r.state, r.inCart, r.qty]),
+    [['a', 'add', 0, 6], ['b', 'in-cart', 5, 2], ['c', 'missing', 0, 1]]);
+  assert.strictEqual(rows[2].name, 'c');
+  assert.strictEqual(A.usualRows([{ id: 'a', qty: 1 }], {}, new Set(['a']))[0].state, 'add');
+  assert.deepStrictEqual(A.usualRows(undefined, {}, []), []);
+});
+
 let failed = 0;
 tests.forEach(([name, fn]) => {
   try { fn(); console.log('  V ' + name); }

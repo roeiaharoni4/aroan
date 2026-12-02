@@ -96,6 +96,7 @@
         const contacts = data && Array.isArray(data.contacts) ? data.contacts : [];
         const prices = priceTable(data && data.prices);
         const last = (data && data.last) || {};
+        const usual = (data && data.usual) || {};
         const seen = new Set();
         const usedNames = new Set();
 
@@ -122,6 +123,9 @@
             delete rec.localId;
             rec.stage = c.stage || '';
             rec.rivhitNo = c.rivhitNo || '';
+            // תמיד מה-CRM — אין עריכה בטלפון (אפיון 2026-12-02)
+            rec.paymentTerms = String(c.paymentTerms || '').trim();
+            rec.usual = Array.isArray(usual[c.id]) ? usual[c.id] : [];
             if ((!rec.phone || isOwnPhone(rec.phone)) && c.phone && !isOwnPhone(c.phone)) rec.phone = c.phone;
             if (isOwnPhone(rec.phone)) rec.phone = '';
             if (!rec.contact && c.name && c.business) rec.contact = c.name;
@@ -224,9 +228,21 @@
         });
     }
 
+    // שורות החלון "בדרך כלל" (אפיון 2026-12-02): add — יתווסף; in-cart — כבר בסל ולא
+    // משתנה; missing — המוצר לא בקטלוג (נמחק, או פריט מריווחית שלא נטען)
+    function usualRows(usual, cart, productIds) {
+        const ids = productIds instanceof Set ? productIds : new Set(productIds || []);
+        return (Array.isArray(usual) ? usual : []).filter(u => u && u.id).map(u => {
+            const inCart = Number((cart || {})[u.id]) || 0;
+            const state = !ids.has(u.id) ? 'missing' : inCart > 0 ? 'in-cart' : 'add';
+            return { id: u.id, name: u.name || u.id, qty: Math.max(1, Math.round(Number(u.qty) || 1)),
+                times: Number(u.times) || 0, of: Number(u.of) || 0, state: state, inCart: inCart };
+        });
+    }
+
     const AgentStore = {
         OWN_PHONES, nameKey, phoneDigits, isOwnPhone, crmLabel, stampOf, toLocalItems, priceTable,
-        mergeAgentData, localOnly, fillOps, bindOps, mergeInto, linkLocal, quoteHistory
+        mergeAgentData, localOnly, fillOps, bindOps, mergeInto, linkLocal, quoteHistory, usualRows
     };
     if (typeof module !== 'undefined' && module.exports) module.exports = AgentStore;
     else root.AgentStore = AgentStore;
