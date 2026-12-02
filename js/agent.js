@@ -637,7 +637,8 @@
             <ul class="agent-usual-list">
             ${rows.map((r, i) => {
                 const p = byId[r.id];
-                const unit = p && p.unit ? ' ' + p.unit : '';
+                // "4 × קרטון" — "4 קרטון" לא נקרא טוב בעברית
+                const unit = p && p.unit ? ' × ' + p.unit : '';
                 const meta = r.state === 'missing' ? 'לא בקטלוג'
                     : r.state === 'in-cart' ? `בסל: ${r.inCart}`
                     : `${r.qty}${unit} · ב-${r.times} מתוך ${r.of} הזמנות`;
