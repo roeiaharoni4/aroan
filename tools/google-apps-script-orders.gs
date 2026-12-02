@@ -176,11 +176,15 @@ function orderColumns_(data) {
       name += '\nמבצע ' + clean_(it.bundle, 10) + ' — ' + clean_(it.free, 10) + ' חינם';
     }
 
+    // תא טקסט ריק מפיל את בניית ה-Doc, וההזמנה יוצאת בלי PDF. פריט מריווחית
+    // (דף הסוכן) מגיע בלי יחידה — ולכן מקף במקום ריק.
+    var unit = clean_(it.unit, 20) || '—';
+    var code = clean_(it.id, 30) || '—';
     var row = hasPrices
       ? [Number(it.total || 0).toFixed(2) + ' ₪',
          Number(it.price || 0).toFixed(2) + ' ₪',
-         String(it.qty), clean_(it.unit, 20), clean_(it.id, 30), name, '']
-      : [String(it.qty), clean_(it.unit, 20), clean_(it.id, 30), name, ''];
+         String(it.qty), unit, code, name, '']
+      : [String(it.qty), unit, code, name, ''];
 
     rows.push(row);
     images.push(it.image && it.id ? thumbUrl_(it.id) : null);

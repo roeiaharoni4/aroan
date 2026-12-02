@@ -648,6 +648,18 @@ const SL_WITH_RV = Object.assign({}, AR_ORDER, {
   ])
 });
 
+// תא ריק בטבלת התעודה מפיל את בניית ה-Doc בענן, והזמנה יוצאת בלי PDF. פריט מריווחית
+// מגיע בלי יחידה — כך יצאו בלי תעודה כל 10 ההזמנות מדף הסוכן שהיה בהן פריט כזה
+// (17.11–30.11.26, נמצא 2.12 בבדיקת סעיף "בעיות בהזמנות" בסיכום הבוקר).
+test('תעודה: אין תא טקסט ריק בטבלת המוצרים — גם לפריט מריווחית בלי יחידה', () => {
+  const c = gs.orderColumns_(SL_WITH_RV);
+  c.rows.forEach((row, i) => row.forEach((v, j) => {
+    if (j === c.imageCol) return;
+    assert.ok(String(v).trim() !== '', 'שורה ' + i + ', עמודה ' + c.headers[j] + ' ריקה');
+  }));
+  assert.strictEqual(c.rows[3][c.headers.indexOf('יחידה')], '—');
+});
+
 test('ריווחית: האירוע ל-CRM מעביר את המספר הקטלוגי של פריט מריווחית, ורק שלו', () => {
   const app = loadOrdersApp();
   const ev = app.crmEventFor_(SL_WITH_RV, null);
