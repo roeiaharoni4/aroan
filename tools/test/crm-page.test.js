@@ -382,6 +382,11 @@ test('תנאי תשלום: הערך מהכרטיס, וכשריק — ברירת 
   assert.strictEqual(C.DEFAULT_PAYMENT_TERMS, 'שוטף + 60');
 });
 
+test('תנאי תשלום: אותה ברירת מחדל ב-js/app.js', () => {
+  const src = require('fs').readFileSync(require('path').join(__dirname, '..', '..', 'js', 'app.js'), 'utf8');
+  assert.ok(src.includes("const DEFAULT_PAYMENT_TERMS = '" + C.DEFAULT_PAYMENT_TERMS + "';"));
+});
+
 let failed = 0;
 tests.forEach(([name, fn]) => {
   try { fn(); console.log('  V ' + name); }

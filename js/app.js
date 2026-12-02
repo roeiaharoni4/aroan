@@ -56,6 +56,9 @@ const DEFAULT_CONFIG = {
 // שיעור המע״מ בישראל. שינוי כאן משנה גם את התצוגה בחלון ההזמנה וגם את המסמך
 // המודפס — שניהם קוראים מ-quoteTotals ולא מחשבים בעצמם.
 const VAT_RATE = 0.18;
+// תנאי התשלום בהצעת המחיר כשאין תנאים בכרטיס הלקוח (אפיון 2026-12-02). אותו קבוע
+// כמו ב-crm-f428d7/crm-core.js — tools/test/crm-page.test.js בודק ששניהם זהים.
+const DEFAULT_PAYMENT_TERMS = 'שוטף + 60';
 // תקרת מחיר ליחידה בעריכת מחיר בדף הסוכן — מעליה זו כמעט תמיד טעות הקלדה
 const MAX_UNIT_PRICE = 100000;
 // תקרת כמות למוצר אחד בסל. עד 25.11.26 לא הייתה: קישור עם 99999999999
@@ -3925,6 +3928,26 @@ document.addEventListener("DOMContentLoaded", async () => {
         return restored;
     }
 
+    // "בדרך כלל" בדף הסוכן (אפיון 2026-12-02): מוסיף לסל בלי לרוקן אותו. רק מוצרים שבקטלוג
+    // ושאינם בסל; מוצר שכבר בסל לא משתנה, והמחיר לא נוגע. מחזירה כמה נוספו.
+    function addItems(items) {
+        if (!Array.isArray(items)) return 0;
+        let added = 0;
+        items.forEach(item => {
+            if (!item || !item.id || cart[item.id] > 0) return;
+            if (!PRODUCTS.some(p => p.id === item.id)) return;
+            const qty = clampQty(item.quantity != null ? item.quantity : item.qty, true);
+            if (qty <= 0) return;
+            cart[item.id] = qty;
+            added++;
+        });
+        if (added) {
+            renderProducts();
+            updateSummary();
+        }
+        return added;
+    }
+
     // --- Custom Product Logic ---
     function addCustomProduct() {
         const name = prompt("שם/תיאור המוצר:");
@@ -4235,6 +4258,9 @@ document.addEventListener("DOMContentLoaded", async () => {
         const stamp = `${pad(now.getDate())}.${pad(now.getMonth() + 1)}.${now.getFullYear()}`;
         const validUntil = new Date(now.getTime() + 14 * 24 * 60 * 60 * 1000);
         const validStamp = `${pad(validUntil.getDate())}.${pad(validUntil.getMonth() + 1)}.${validUntil.getFullYear()}`;
+        // לפי הלקוח שבהצעה — מהכרטיס ב-CRM, דרך js/agent.js. לקוח לא מוכר או בלי תנאים — ברירת המחדל
+        const terms = (window.AGENT && window.AGENT.paymentTermsFor && window.AGENT.paymentTermsFor(quote.customer))
+            || DEFAULT_PAYMENT_TERMS;
 
         // שורות המוצרים — אותו סדר עמודות כמו בתעודה: תמונה בימין, סה"כ בשמאל
         let rowsHtml = '';
@@ -4316,6 +4342,7 @@ document.addEventListener("DOMContentLoaded", async () => {
                     <h4>פרטי ההצעה</h4>
                     ${kv('תאריך', stamp)}
                     ${kv('בתוקף עד', validStamp)}
+                    ${kv('תנאי תשלום', terms)}
                     ${kv('סה״כ פריטים', totalItems)}
                 </div>
             </div>
@@ -4375,6 +4402,7 @@ document.addEventListener("DOMContentLoaded", async () => {
     window.APP = {
         // --- ממשק ל-js/agent.js ---
         applyOrder,          // שחזור הזמנה קודמת (כמויות + מחירים שסוכמו)
+        addItems,            // "בדרך כלל" — מוסיף בלי לרוקן את הסל
         postOrderPayload,    // שליחה חוזרת של פיילוד מהתור. מחזירה Promise<boolean>
         getCartItems: getCartItemsData,  // פריטי הסל הנוכחיים — עמוד רשת החנויות שולח אותם באישור רכש
         getConfig: () => CONFIG,
