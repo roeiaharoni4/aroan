@@ -5,7 +5,7 @@
  * מי פונה אליו:
  *  - עמוד ה-CRM (/crm-f428d7/) — עם הסיסמה: list, add, update, log, delete, import,
  *    order, order_cancel, task_add, task_update, task_delete, prices_set, orders, order_status.
- *  - דף הסוכן (/agent/) — עם הסיסמה: items, contacts, agent_data, agent_customer, quote,
+ *  - דף הסוכן (/agent/) — עם הסיסמה: items, contacts, agent_data, agent_customer, quote, visit,
  *    prices_fill, prices_set (אפיון 2026-11-15).
  *  - סקריפט הלידים וסקריפט ההזמנות — עם הסוד המשותף: event.
  *  - טריגר זמן (tick, כל 5 דקות) — תזכורות למשימות וסיכום הבוקר. מוקם ב-setupNotifications.
@@ -83,7 +83,7 @@ function catalogCode_(v) {
 
 var STAGES = ['חדש', 'חזרתי', 'נשלחה הצעה', 'לקוח', 'לא רלוונטי'];
 var MANUAL_SOURCES = ['וואטסאפ', 'טלפון', 'מודעה בפייסבוק', 'הפניה', 'אחר'];
-var PAGE_ACTIVITY_TYPES = ['שיחה', 'וואטסאפ', 'הצעת מחיר', 'הערה', 'שלב', 'הזמנה'];
+var PAGE_ACTIVITY_TYPES = ['שיחה', 'וואטסאפ', 'הצעת מחיר', 'הערה', 'שלב', 'הזמנה', 'ביקור'];
 
 // קצב הזמנות: הזמנות במרחק של עד 3 ימים נספרות כהזמנה אחת; בלי קצב (פחות
 // משלושה ימי הזמנה) לקוח מאחר אחרי 45 יום
@@ -96,6 +96,10 @@ var QUOTE_FOLLOW_DAYS = 3;
 var USUAL_ORDERS = 6;
 var USUAL_MIN_TIMES = 2;
 var USUAL_MAX = 30;
+// רישום ביקור מדף הסוכן (אפיון 2026-12-02) — אותם כללים כמו חלון התוצאה בעמוד
+var VISIT_LABELS = { talked: 'דיברנו', quote_left: 'השארתי הצעת מחיר', not_relevant: 'לא רלוונטי' };
+var VISIT_FOLLOW_DAYS = { tomorrow: 1, three: 3, week: 7 };
+var VISIT_NOTE_MAX = 500;
 
 // התראות (אפיון 2026-11-03). הטוקן והצ'אט של הבוט — ב-Script Properties בלבד:
 // TELEGRAM_TOKEN (רועי מדביק), TELEGRAM_CHAT_ID (setupNotifications שומרת).
@@ -876,8 +880,34 @@ function usualFor_(orders) {
     .slice(0, USUAL_MAX);
 }
 
-// שלד — המימוש במשימה 3
-function visitFields_() { return { error: 'bad outcome' }; }
+function has_(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+
+// day — יום הביקור (YYYY-MM-DD). התאריכים נספרים ממנו, כך שביקור שנשלח מהתור
+// אחרי יומיים בלי רשת עדיין קובע "מחר" ליום שאחרי הביקור.
+function visitFields_(stage, outcome, day, follow, followUp) {
+  if (!has_(VISIT_LABELS, outcome)) return { error: 'bad outcome' };
+  var fields = {};
+  if (outcome === 'talked') {
+    var when;
+    if (follow === 'date') {
+      when = trim_(followUp);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(when) || when < day) return { error: 'bad date' };
+    } else if (has_(VISIT_FOLLOW_DAYS, follow)) {
+      when = addDays_(day, VISIT_FOLLOW_DAYS[follow], true);
+    } else {
+      return { error: 'bad follow' };
+    }
+    if (stage === 'חדש') fields.stage = 'חזרתי';
+    fields.followUp = when;
+  } else if (outcome === 'quote_left') {
+    if (stage !== 'לקוח') fields.stage = 'נשלחה הצעה';
+    fields.followUp = addDays_(day, QUOTE_FOLLOW_DAYS, true);
+  } else {
+    fields.stage = 'לא רלוונטי';
+    fields.followUp = '';
+  }
+  return { fields: fields, label: VISIT_LABELS[outcome] };
+}
 
 // כל מה שדף הסוכן צריך, בקריאה אחת (אפיון 2026-11-15): הלקוחות, המחירים, ההזמנה
 // וההצעה האחרונות של כל כרטיס, ו-50 ההצעות האחרונות לחלון "היסטוריה", ו"בדרך כלל"
@@ -1002,6 +1032,33 @@ function handleQuote_(input) {
   save_(model, [c], [a]);
   savePrices_(model);
   return { ok: true };
+}
+
+// ביקור שנרשם בדף הסוכן. visitId נקבע בטלפון ומשמש כמזהה הפעולה — ניסיון חוזר מהתור
+// עם אותו מזהה נרשם פעם אחת.
+function handleVisit_(input) {
+  input = input || {};
+  var visitId = trim_(input.visitId);
+  if (!/^V[a-z0-9]{6,30}$/.test(visitId)) return { ok: false, error: 'bad visit' };
+  var model = readModel_(book_());
+  var c = contactById_(model, trim_(input.id));
+  if (!c) return { ok: false, error: 'not found' };
+  for (var i = 0; i < model.activities.length; i++) {
+    if (model.activities[i].id === visitId) return { ok: true, duplicate: true };
+  }
+  var now = now_();
+  var at = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(trim_(input.at)) ? trim_(input.at) : now.stamp;
+  var res = visitFields_(c.stage, trim_(input.outcome), at.slice(0, 10), trim_(input.follow), input.followUp);
+  if (res.error) return { ok: false, error: res.error };
+  Object.keys(res.fields).forEach(function (k) { c[k] = res.fields[k]; });
+  var note = trim_(input.note).slice(0, VISIT_NOTE_MAX);
+  var a = { id: visitId, contactId: c.id, at: at, type: 'ביקור',
+    text: res.label + (note ? ' — ' + note : ''), orderId: '', pdf: '', quoteLink: '',
+    by: 'דף הסוכן', items: '' };
+  model.activities.push(a);
+  if (!c.lastActivity || at > c.lastActivity) c.lastActivity = at;
+  save_(model, [c], [a]);
+  return { ok: true, contact: contactOutOf_(model, c, now.date) };
 }
 
 function handleAdd_(input) {
@@ -2218,6 +2275,7 @@ function doPost(e) {
       }));
       case 'agent_customer': return json_(withLock_(function () { return handleAgentCustomer_(body); }));
       case 'quote': return json_(withLock_(function () { return handleQuote_(body); }));
+      case 'visit': return json_(withLock_(function () { return handleVisit_(body); }));
       case 'add': return json_(withLock_(function () { return handleAdd_(body.contact || {}); }));
       case 'update': return json_(withLock_(function () { return handleUpdate_(body.id, body.fields || {}, null); }));
       case 'log': return json_(withLock_(function () { return handleUpdate_(body.id, body.fields || {}, body.activity || null); }));

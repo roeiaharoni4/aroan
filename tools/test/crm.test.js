@@ -2139,6 +2139,78 @@ test('agent_data: "בדרך כלל" לכל כרטיס עם שתי הזמנות �
   assert.strictEqual(d.usual[other], undefined);
 });
 
+test('ביקור: הכללים לכל תוצאה (12.11.26 — יום חמישי)', () => {
+  const f = (stage, outcome, follow, followUp) => gs.visitFields_(stage, outcome, '2026-11-12', follow, followUp);
+  assert.deepStrictEqual(f('חדש', 'talked', 'tomorrow'),
+    { fields: { stage: 'חזרתי', followUp: '2026-11-13' }, label: 'דיברנו' });
+  assert.deepStrictEqual(f('לקוח', 'talked', 'tomorrow').fields, { followUp: '2026-11-13' });
+  assert.strictEqual(gs.visitFields_('חזרתי', 'talked', '2026-11-13', 'tomorrow').fields.followUp,
+    '2026-11-15', 'שבת ⇒ ראשון');
+  assert.strictEqual(f('חזרתי', 'talked', 'three').fields.followUp, '2026-11-15');
+  assert.strictEqual(f('חזרתי', 'talked', 'week').fields.followUp, '2026-11-19');
+  assert.strictEqual(f('חזרתי', 'talked', 'date', '2026-12-01').fields.followUp, '2026-12-01');
+  assert.strictEqual(f('חזרתי', 'talked', 'date', '2026-11-12').fields.followUp, '2026-11-12');
+  assert.strictEqual(f('חזרתי', 'talked', 'date', '2026-11-11').error, 'bad date');
+  assert.strictEqual(f('חזרתי', 'talked', 'date', 'מחר').error, 'bad date');
+  assert.strictEqual(f('חזרתי', 'talked', 'month').error, 'bad follow');
+  assert.strictEqual(f('חזרתי', 'talked', 'constructor').error, 'bad follow');
+  assert.deepStrictEqual(f('חדש', 'quote_left'),
+    { fields: { stage: 'נשלחה הצעה', followUp: '2026-11-15' }, label: 'השארתי הצעת מחיר' });
+  assert.deepStrictEqual(f('לקוח', 'quote_left').fields, { followUp: '2026-11-15' });
+  assert.deepStrictEqual(f('לקוח', 'not_relevant'),
+    { fields: { stage: 'לא רלוונטי', followUp: '' }, label: 'לא רלוונטי' });
+  assert.strictEqual(f('חדש', 'ordered').error, 'bad outcome');
+  assert.strictEqual(f('חדש', 'toString').error, 'bad outcome');
+});
+
+const VISIT = { visitId: 'Vmk2x9ab01', at: '2026-11-12 11:30', outcome: 'talked', follow: 'week',
+  note: 'מעוניין בכוסות' };
+
+test('visit: פעולה בכרטיס, שלב ולחזור, by דף הסוכן, פעולה אחרונה לא חוזרת אחורה', () => {
+  const app = loadApp();
+  const id = app.call({ action: 'agent_customer', password: P, name: 'זארה' }).id;
+  const r = app.call(Object.assign({ action: 'visit', password: P, id }, VISIT));
+  assert.strictEqual(r.ok, true, JSON.stringify(r));
+  assert.strictEqual(r.contact.stage, 'חזרתי');
+  assert.strictEqual(r.contact.followUp, '2026-11-19');
+  let data = app.call({ action: 'list', password: P });
+  const a = data.activities.find(x => x.id === 'Vmk2x9ab01');
+  assert.strictEqual(a.type, 'ביקור');
+  assert.strictEqual(a.text, 'דיברנו — מעוניין בכוסות');
+  assert.strictEqual(a.at, '2026-11-12 11:30');
+  assert.strictEqual(a.by, 'דף הסוכן');
+  assert.strictEqual(data.contacts.find(x => x.id === id).lastActivity, '2026-11-12 11:30');
+  app.call(Object.assign({ action: 'visit', password: P, id }, VISIT,
+    { visitId: 'Vmk2x9ab02', at: '2026-11-01 09:00', outcome: 'not_relevant', note: '' }));
+  data = app.call({ action: 'list', password: P });
+  const c = data.contacts.find(x => x.id === id);
+  assert.strictEqual(c.lastActivity, '2026-11-12 11:30');
+  assert.strictEqual(c.stage, 'לא רלוונטי');
+  assert.strictEqual(c.followUp, '');
+  assert.strictEqual(data.activities.find(x => x.id === 'Vmk2x9ab02').text, 'לא רלוונטי');
+});
+
+test('visit: אותו ביקור פעמיים — פעם אחת; שגיאות לא כותבות; תאריך לא תקין = עכשיו; הערה נחתכת', () => {
+  const app = loadApp();
+  const id = app.call({ action: 'agent_customer', password: P, name: 'זארה' }).id;
+  const v = (o) => app.call(Object.assign({ action: 'visit', password: P, id }, VISIT, o));
+  v({});
+  assert.strictEqual(v({}).duplicate, true);
+  const visits = () => app.call({ action: 'list', password: P }).activities.filter(a => a.type === 'ביקור');
+  assert.strictEqual(visits().length, 1);
+  assert.strictEqual(v({ id: 'C-none', visitId: 'Vmk2x9ab03' }).error, 'not found');
+  assert.strictEqual(v({ visitId: 'A123' }).error, 'bad visit');
+  assert.strictEqual(v({ visitId: 'Vmk2x9ab04', outcome: 'ordered' }).error, 'bad outcome');
+  assert.strictEqual(v({ visitId: 'Vmk2x9ab05', follow: 'date', followUp: '2026-11-01' }).error, 'bad date');
+  assert.strictEqual(visits().length, 1, 'שגיאה לא כותבת');
+  v({ visitId: 'Vmk2x9ab06', at: 'מחר', note: 'א'.repeat(600) });
+  const a = visits().find(x => x.id === 'Vmk2x9ab06');
+  assert.strictEqual(a.at, '2026-11-02 10:42');
+  assert.strictEqual(a.text.length, 'דיברנו — '.length + 500);
+  assert.strictEqual(app.call({ action: 'visit', id, visitId: 'Vmk2x9ab07', outcome: 'talked',
+    follow: 'week' }).error, 'unauthorized');
+});
+
 let failed = 0;
 tests.forEach(([name, fn]) => {
   try { fn(); console.log('  V ' + name); }
