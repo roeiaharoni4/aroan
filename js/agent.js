@@ -222,7 +222,11 @@
         'no items': 'אין פריטים בהצעה',
         'name required': 'חסר שם לקוח',
         'no prices': 'אין מחירים',
-        'bad source': 'מקור לא תקין'
+        'bad source': 'מקור לא תקין',
+        'bad visit': 'מזהה הביקור לא תקין',
+        'bad outcome': 'תוצאה לא מוכרת',
+        'bad follow': 'לא נבחר מתי לחזור',
+        'bad date': 'התאריך לא תקין'
     };
 
     // null = כשל רשת
@@ -248,6 +252,9 @@
         saveOps(list);
     }
 
+    // ביקורים שהשרת דחה — כדי שהחלון לא יגיד "נרשם" אחרי שהתור כבר הציג שגיאה
+    const failedVisits = new Set();
+
     // FIFO. כשל רשת, busy או סיסמה שפגה — עוצר ומנסה בסנכרון הבא; שגיאה אחרת — מדלג עם הודעה.
     async function flushCrmOps() {
         let ops = loadOps();
@@ -267,8 +274,10 @@
             if (!res.ok) {
                 if (res.error === 'unauthorized') crmSyncError = 'unauthorized';
                 if (res.error === 'busy' || res.error === 'unauthorized') return false;
-                toast((o.op === 'quote' ? 'הצעת מחיר לא נרשמה ב-CRM: ' : 'שינוי לא נשמר ב-CRM: ') +
-                    (OP_ERRORS[res.error] || res.error));
+                if (o.op === 'visit' && o.body) failedVisits.add(o.body.visitId);
+                const what = o.op === 'quote' ? 'הצעת מחיר לא נרשמה ב-CRM: '
+                    : o.op === 'visit' ? 'ביקור לא נרשם ב-CRM: ' : 'שינוי לא נשמר ב-CRM: ';
+                toast(what + (OP_ERRORS[res.error] || res.error));
                 ops.shift();
                 saveOps(ops);
                 continue;
@@ -552,6 +561,9 @@
                 ? '<button type="button" class="agent-chip" data-act="repeat">ההזמנה הקודמת</button>' : ''}
                     ${lastQuote && lastQuote.items && lastQuote.items.length
                 ? '<button type="button" class="agent-chip" data-act="quote">ההצעה האחרונה</button>' : ''}
+                    ${Array.isArray(ACTIVE.usual) && ACTIVE.usual.length
+                ? '<button type="button" class="agent-chip" data-act="usual">בדרך כלל</button>' : ''}
+                    <button type="button" class="agent-chip" data-act="visit">רישום ביקור</button>
                     <button type="button" class="agent-chip" data-act="switch">החלף לקוח</button>
                     ${pending ? `<button type="button" class="agent-chip agent-chip-warn" data-act="outbox">${pending} ממתינות לשליחה</button>` : ''}
                 </div>
@@ -562,6 +574,8 @@
                 const act = btn.getAttribute('data-act');
                 if (act === 'repeat') repeatLastOrder();
                 else if (act === 'quote') loadLastQuote();
+                else if (act === 'usual') openUsual();
+                else if (act === 'visit') openVisit();
                 else if (act === 'switch') openGate(true);
                 else if (act === 'outbox') showOutbox();
             });
@@ -578,6 +592,152 @@
         if (!ACTIVE || !ACTIVE.lastQuote || !ACTIVE.lastQuote.items) return;
         const n = window.APP.applyOrder(ACTIVE.lastQuote.items);
         toast(n ? `נטענו ${n} שורות מההצעה האחרונה` : 'ההצעה האחרונה ריקה');
+    }
+
+    // ---------- "בדרך כלל" ורישום ביקור (אפיון 2026-12-02) ----------
+    // באותו סגנון כמו מסך המעבר. Esc ו"חזור" סוגרים, והפוקוס חוזר לכפתור בשורת הלקוח.
+    function openSheet(id, titleText, bodyHtml, returnAct) {
+        const wrap = document.createElement('div');
+        wrap.id = id;
+        wrap.className = 'agent-gate agent-sheet';
+        wrap.style.display = 'flex';
+        wrap.setAttribute('role', 'dialog');
+        wrap.setAttribute('aria-modal', 'true');
+        wrap.setAttribute('aria-labelledby', id + '-title');
+        wrap.innerHTML = `<div class="agent-gate-inner agent-sheet-inner">
+            <h2 id="${id}-title" tabindex="-1">${esc(titleText)}</h2>${bodyHtml}</div>`;
+        document.body.appendChild(wrap);
+        document.body.classList.add('agent-gate-open');
+        wrap.querySelector('h2').focus();
+        let open = true;
+        const close = () => {
+            if (!open) return;
+            open = false;
+            window.removeEventListener('popstate', close);
+            wrap.remove();
+            if (!gateEl || gateEl.style.display === 'none') document.body.classList.remove('agent-gate-open');
+            const back = document.querySelector(`#agent-bar [data-act="${returnAct}"]`);
+            if (back) back.focus();
+        };
+        wrap.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+        window.addEventListener('popstate', close);
+        return { wrap, close };
+    }
+
+    function openUsual() {
+        if (!ACTIVE || !Array.isArray(ACTIVE.usual) || !ACTIVE.usual.length) return;
+        const byId = {};
+        (window.APP.getProducts() || []).forEach(p => { byId[p.id] = p; });
+        const cart = {};
+        (window.APP.getCartItems().items || []).forEach(it => { cart[it.id] = it.qty; });
+        const rows = AS.usualRows(ACTIVE.usual, cart, Object.keys(byId));
+        if (!rows.length) return;
+        const html = `
+            <p class="agent-sheet-note">מ-${rows[0].of} ההזמנות האחרונות. מוצר שכבר בסל לא משתנה.</p>
+            <ul class="agent-usual-list">
+            ${rows.map((r, i) => {
+                const p = byId[r.id];
+                const unit = p && p.unit ? ' ' + p.unit : '';
+                const meta = r.state === 'missing' ? 'לא בקטלוג'
+                    : r.state === 'in-cart' ? `בסל: ${r.inCart}`
+                    : `${r.qty}${unit} · ב-${r.times} מתוך ${r.of} הזמנות`;
+                return `<li class="agent-usual-row${r.state !== 'add' ? ' is-off' : ''}">
+                    <input type="checkbox" id="agent-usual-${i}" data-i="${i}" ${r.state === 'add' ? 'checked' : 'disabled'}>
+                    <label for="agent-usual-${i}"><strong>${esc(p ? p.name : r.name)}</strong><span>${esc(meta)}</span></label>
+                </li>`;
+            }).join('')}
+            </ul>
+            <div class="agent-gate-foot">
+                <button type="button" class="agent-gate-btn agent-gate-btn-solid" data-act="add"></button>
+                <button type="button" class="agent-gate-btn" data-act="close">סגירה</button>
+            </div>`;
+        const { wrap, close } = openSheet('agent-usual', `מה ${ACTIVE.name} מזמין בדרך כלל`, html, 'usual');
+        const addBtn = wrap.querySelector('[data-act="add"]');
+        const boxes = Array.from(wrap.querySelectorAll('input[type="checkbox"]'));
+        const sync = () => {
+            const n = boxes.filter(b => b.checked).length;
+            addBtn.textContent = `הוספה לסל (${n})`;
+            addBtn.disabled = n === 0;
+        };
+        boxes.forEach(b => b.addEventListener('change', sync));
+        sync();
+        wrap.querySelector('[data-act="close"]').addEventListener('click', close);
+        addBtn.addEventListener('click', () => {
+            const items = boxes.filter(b => b.checked)
+                .map(b => rows[Number(b.getAttribute('data-i'))])
+                .map(r => ({ id: r.id, qty: r.qty }));
+            const n = window.APP.addItems(items);
+            close();
+            toast(n === 1 ? 'נוסף מוצר אחד לסל' : `נוספו ${n} מוצרים לסל`);
+        });
+    }
+
+    function openVisit() {
+        if (!ACTIVE) return;
+        if (!crmPassword()) { toast('כדי לרשום ביקור — להיכנס פעם אחת ל-CRM במכשיר הזה.'); return; }
+        if (!ACTIVE.crmId && !ACTIVE.localId) { toast('הלקוח לא מקושר ל-CRM'); return; }
+        const html = `
+            <fieldset class="agent-visit-group">
+                <legend>מה היה?</legend>
+                <label><input type="radio" name="agent-visit-outcome" value="talked"> דיברנו</label>
+                <label><input type="radio" name="agent-visit-outcome" value="quote_left"> השארתי הצעת מחיר</label>
+                <label><input type="radio" name="agent-visit-outcome" value="not_relevant"> לא רלוונטי</label>
+            </fieldset>
+            <fieldset class="agent-visit-group" id="agent-visit-follow" hidden>
+                <legend>מתי לחזור?</legend>
+                <label><input type="radio" name="agent-visit-follow" value="tomorrow" checked> מחר</label>
+                <label><input type="radio" name="agent-visit-follow" value="three"> בעוד 3 ימים</label>
+                <label><input type="radio" name="agent-visit-follow" value="week"> בעוד שבוע</label>
+                <label><input type="radio" name="agent-visit-follow" value="date"> בתאריך</label>
+                <input type="date" id="agent-visit-date" class="agent-gate-search" hidden aria-label="תאריך לחזור">
+            </fieldset>
+            <label for="agent-visit-note" class="agent-visit-label">הערה (לא חובה)</label>
+            <textarea id="agent-visit-note" class="agent-gate-search" rows="3" maxlength="500"></textarea>
+            <div class="agent-gate-foot">
+                <button type="button" class="agent-gate-btn agent-gate-btn-solid" data-act="save" disabled>שמירה</button>
+                <button type="button" class="agent-gate-btn" data-act="close">ביטול</button>
+            </div>`;
+        const rec = ACTIVE;
+        const { wrap, close } = openSheet('agent-visit', `ביקור אצל ${rec.name}`, html, 'visit');
+        const q = (s) => wrap.querySelector(s);
+        const picked = (name) => { const r = q(`input[name="${name}"]:checked`); return r ? r.value : ''; };
+        const dateEl = q('#agent-visit-date');
+        const saveBtn = q('[data-act="save"]');
+        dateEl.min = AS.stampOf(new Date()).slice(0, 10);
+        const sync = () => {
+            const outcome = picked('agent-visit-outcome');
+            const follow = picked('agent-visit-follow');
+            q('#agent-visit-follow').hidden = outcome !== 'talked';
+            dateEl.hidden = !(outcome === 'talked' && follow === 'date');
+            saveBtn.disabled = !outcome || (outcome === 'talked' && follow === 'date' && !dateEl.value);
+        };
+        wrap.addEventListener('change', sync);
+        dateEl.addEventListener('input', sync);
+        q('[data-act="close"]').addEventListener('click', close);
+        saveBtn.addEventListener('click', async () => {
+            const outcome = picked('agent-visit-outcome');
+            if (!outcome) return;
+            const follow = outcome === 'talked' ? picked('agent-visit-follow') : '';
+            const visitId = 'V' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+            enqueueOp({
+                op: 'visit',
+                localId: rec.crmId ? undefined : rec.localId,
+                body: {
+                    id: rec.crmId || '',
+                    visitId: visitId,
+                    at: AS.stampOf(new Date()),
+                    outcome: outcome,
+                    follow: follow,
+                    followUp: follow === 'date' ? dateEl.value : '',
+                    note: q('#agent-visit-note').value.trim().slice(0, 500)
+                }
+            });
+            close();
+            await syncWithCrm(true);
+            if (failedVisits.has(visitId)) return;   // התור כבר הציג את השגיאה
+            const queued = loadOps().some(o => o.op === 'visit' && o.body && o.body.visitId === visitId);
+            toast(queued ? 'הביקור נשמר בטלפון ויירשם ב-CRM בהמשך' : 'הביקור נרשם ב-CRM');
+        });
     }
 
     // ---------- בורר הלקוח ----------
@@ -1036,6 +1196,11 @@
     window.AGENT = {
         activeName: () => (ACTIVE ? ACTIVE.name : ''),
         crmIdFor: crmIdFor,
+        // תנאי התשלום בהצעת המחיר (app.js) — מהכרטיס ב-CRM; '' = ברירת המחדל
+        paymentTermsFor: (name) => {
+            const rec = name ? findCustomer(name) : null;
+            return (rec && rec.paymentTerms) || '';
+        },
         rivhitHint: rivhitHint,
         refreshRivhit: refreshRivhitItems,
         rivhitDocType: rivhitDocType,
