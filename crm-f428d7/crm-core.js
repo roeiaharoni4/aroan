@@ -496,6 +496,15 @@
         if (s.unpriced) line += ' (' + (s.unpriced === 1 ? 'הזמנה אחת' : s.unpriced + ' הזמנות') + ' בלי סכום)';
         return line;
     }
+
+    // תנאי התשלום בהצעת המחיר מדף הסוכן (אפיון 2026-12-02). אותו קבוע כמו ב-js/app.js —
+    // tools/test/crm-page.test.js בודק ששניהם זהים.
+    var DEFAULT_PAYMENT_TERMS = 'שוטף + 60';
+    function paymentTermsLine(c) {
+        var t = String((c && c.paymentTerms) || '').trim();
+        return 'תנאי תשלום: ' + (t || DEFAULT_PAYMENT_TERMS + ' (ברירת מחדל)');
+    }
+
     var OTHER_CATEGORY = 'פריטים מריווחית';
     // לכל קטגוריה — בכמה הזמנות של הלקוח הופיע ממנה לפחות פריט אחד. פריט שאינו בקטלוג
     // (RV- או מוצר שנמחק) — "פריטים מריווחית". notBought — בסדר הקטגוריות ב-products.csv.
@@ -591,7 +600,8 @@
         statusSlug: statusSlug, groupOrdersByDay: groupOrdersByDay, orderRowSub: orderRowSub,
         orderAmount: orderAmount, spendStats: spendStats, formatShekel: formatShekel, spendLine: spendLine,
         categoryStats: categoryStats, monthLabel: monthLabel, prevMonthOf: prevMonthOf,
-        reportMonths: reportMonths, defaultReportMonth: defaultReportMonth, reportDiff: reportDiff
+        reportMonths: reportMonths, defaultReportMonth: defaultReportMonth, reportDiff: reportDiff,
+        DEFAULT_PAYMENT_TERMS: DEFAULT_PAYMENT_TERMS, paymentTermsLine: paymentTermsLine
     };
     if (typeof module !== 'undefined' && module.exports) module.exports = CrmCore;
     else root.CrmCore = CrmCore;

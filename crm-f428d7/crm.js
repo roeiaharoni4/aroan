@@ -321,6 +321,7 @@
             rv.appendChild(add);
         }
         host.appendChild(rv);
+        host.appendChild(el('p', 'crm-card-meta', C.paymentTermsLine(c)));
         const mergeLine = el('p', 'crm-card-meta');
         const mergeBtn = el('button', 'crm-link-btn crm-inline-link', 'קישור ללקוח קיים');
         mergeBtn.type = 'button';
@@ -1576,6 +1577,7 @@
         $('f-email').value = c ? c.email : '';
         $('f-address').value = c ? c.address : '';
         $('f-rivhit').value = c ? (c.rivhitNo || '') : '';
+        $('f-terms').value = c ? (c.paymentTerms || '') : '';
         $('f-note').value = '';
         $('f-new-only').hidden = mode !== 'add';
         $('f-edit-only').hidden = mode !== 'edit';
@@ -1627,7 +1629,7 @@
                 source: f.source, followUp: C.followUpFor(f.follow, S.today), note: $('f-note').value.trim() }) })
             : await api('update', { id: f.id, fields: Object.assign(input, {
                 email: $('f-email').value.trim(), address: $('f-address').value.trim(),
-                rivhitNo: $('f-rivhit').value.trim() }) });
+                rivhitNo: $('f-rivhit').value.trim(), paymentTerms: $('f-terms').value.trim() }) });
         btn.disabled = false;
         btn.textContent = 'שמירה';
         if (!res.ok) { $('f-error').textContent = errorText(res, 'לא נשמר — נסו שוב.'); return; }

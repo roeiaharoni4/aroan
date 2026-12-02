@@ -375,6 +375,13 @@ test('דוח: ההפרש מהחודש הקודם — כמו במייל', () => {
   assert.strictEqual(C.reportDiff(t(5, 100), null), '');
 });
 
+test('תנאי תשלום: הערך מהכרטיס, וכשריק — ברירת המחדל', () => {
+  assert.strictEqual(C.paymentTermsLine(mk({ paymentTerms: ' שוטף + 30 ' })), 'תנאי תשלום: שוטף + 30');
+  assert.strictEqual(C.paymentTermsLine(mk({})), 'תנאי תשלום: שוטף + 60 (ברירת מחדל)');
+  assert.strictEqual(C.paymentTermsLine(null), 'תנאי תשלום: שוטף + 60 (ברירת מחדל)');
+  assert.strictEqual(C.DEFAULT_PAYMENT_TERMS, 'שוטף + 60');
+});
+
 let failed = 0;
 tests.forEach(([name, fn]) => {
   try { fn(); console.log('  V ' + name); }

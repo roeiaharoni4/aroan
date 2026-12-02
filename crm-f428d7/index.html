@@ -169,6 +169,10 @@
                 <input type="text" id="f-rivhit" class="crm-input crm-input-short" inputmode="numeric"
                     maxlength="5" autocomplete="off" aria-describedby="f-rivhit-hint">
                 <p id="f-rivhit-hint" class="crm-hint">נכנס לקובצי הקליטה לריווחית. ריק — יוצא כלקוח מזדמן (118).</p>
+                <label for="f-terms" class="crm-label">תנאי תשלום</label>
+                <input type="text" id="f-terms" class="crm-input" maxlength="100" autocomplete="off"
+                    aria-describedby="f-terms-hint">
+                <p id="f-terms-hint" class="crm-hint">מופיע בהצעת המחיר מדף הסוכן. ריק — שוטף + 60.</p>
                 <button type="button" id="f-delete" class="crm-btn crm-btn-danger">מחיקת איש הקשר</button>
             </div>
             <p id="f-error" class="crm-error" role="alert"></p>
@@ -281,9 +285,9 @@
         <button type="button" id="crm-toast-action" class="crm-toast-action" hidden></button>
     </div>
 
-    <script src="crm-core.js?v=7"></script>
+    <script src="crm-core.js?v=8"></script>
     <script src="/js/rivhit-core.js?v=4"></script>
-    <script src="crm.js?v=11"></script>
+    <script src="crm.js?v=12"></script>
 </body>
 
 </html>
