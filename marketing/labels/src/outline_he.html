@@ -1,0 +1,56 @@
+<!doctype html><html><head><meta charset="utf-8">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/opentype.js/1.3.4/opentype.min.js"></script>
+<style>
+@font-face{font-family:W400;src:url(assets/NotoSansHebrew-400.woff)}
+@font-face{font-family:W700;src:url(assets/NotoSansHebrew-700.woff)}
+.t{position:absolute;left:0;white-space:nowrap;line-height:1;font-kerning:normal;font-variant-ligatures:none}
+</style>
+</head><body><div id="host"></div><pre id="out">pending</pre>
+<script id="items" type="application/json">__ITEMS__</script>
+<script>
+// Outlines SVG-style text items exactly as Chrome lays them out (bidi, kerning), with glyph shapes from the
+// font files. Item: {name, runs:[{text, weight}], size, anchor ('start'|'middle'|'end'), x, y, dir}.
+// Output: {name: {d, left, right, warn}} - path data in the caller's units, baseline at y, anchored at x.
+(async () => {
+  const out = document.getElementById('out');
+  try {
+    const items = JSON.parse(document.getElementById('items').textContent);
+    const fonts = {};
+    for (const w of [400, 700]) {
+      await document.fonts.load(`100px W${w}`);
+      fonts[w] = opentype.parse(await (await fetch(`assets/NotoSansHebrew-${w}.woff`)).arrayBuffer());
+    }
+    const host = document.getElementById('host'), res = {}, Z = 10;
+    let top = 0;
+    for (const it of items) {
+      const el = document.createElement('span');
+      el.className = 't'; el.dir = it.dir || 'rtl'; el.style.fontSize = (it.size * Z) + 'px';
+      el.style.top = top + 'px'; top += it.size * Z * 1.6;
+      for (const r of it.runs) {
+        const s = document.createElement('span');
+        s.style.fontFamily = `W${r.weight}`; s.textContent = r.text; el.appendChild(s);
+      }
+      host.appendChild(el);
+      const box = el.getBoundingClientRect(), width = box.width / Z;
+      const x0 = it.anchor === 'end' ? it.x - width : it.anchor === 'middle' ? it.x - width / 2 : it.x;
+      const parts = [], warn = [];
+      [...el.children].forEach((s, ri) => {
+        const run = it.runs[ri], font = fonts[run.weight], node = s.firstChild;
+        for (let i = 0; i < run.text.length; i++) {
+          const ch = run.text[i];
+          if (/[\s‎‏‪-‮⁦-⁩]/.test(ch)) continue;
+          const g = font.charToGlyph(ch);
+          if (!g || g.index === 0) throw `missing glyph "${ch}" in ${it.name}`;
+          const rg = document.createRange(); rg.setStart(node, i); rg.setEnd(node, i + 1);
+          const b = rg.getBoundingClientRect();
+          const adv = g.advanceWidth * it.size / font.unitsPerEm, w = b.width / Z;
+          if (Math.abs(w - adv) > it.size * 0.08) warn.push(`${ch}:${w.toFixed(1)}/${adv.toFixed(1)}`);
+          parts.push(g.getPath(x0 + (b.left - box.left) / Z, it.y, it.size).toPathData(2));
+        }
+      });
+      res[it.name] = { d: parts.join(' '), left: x0, right: x0 + width, warn };
+    }
+    out.textContent = JSON.stringify(res);
+  } catch (e) { out.textContent = 'ERR ' + e; }
+})();
+</script></body></html>
