@@ -4072,17 +4072,25 @@ document.addEventListener("DOMContentLoaded", async () => {
         // כשההזמנה נפתחה מקישור שנשלח במייל, שם הלקוח מוצע כברירת מחדל.
         // ה-prompt נשאר כדי שרועי יוכל לתקן לפני ההדפסה.
         // אחרת — הלקוח שנבחר בדף הסוכן (js/agent.js), כדי שההצעה תירשם אצלו.
+        // הצעה מזדמנת בדף הסוכן (אפיון 2026-12-03): אין לקוח פעיל, השם רק מודפס,
+        // וברירת המחדל ריקה. ההצעה מסומנת casual ו-js/agent.js לא רושם אותה.
+        const casual = !!(window.AGENT && window.AGENT.isCasual && window.AGENT.isCasual());
+        const typed = ((document.getElementById('cust-business') || {}).value || '').trim();
         const suggested = new URLSearchParams(window.location.search).get('customer')
             || (window.AGENT && window.AGENT.activeName && window.AGENT.activeName())
-            || ((document.getElementById('cust-business') || {}).value || '').trim();
-        const customerName = prompt(promptText || "טופס הדפסה: נא להזין שם לקוח", suggested || "לקוח כללי");
-        if (customerName === null) return null;
+            || typed;
+        const asked = casual
+            ? prompt('הצעה מזדמנת — שם שיודפס על ההצעה (לא נשמר)', typed)
+            : prompt(promptText || "טופס הדפסה: נא להזין שם לקוח", suggested || "לקוח כללי");
+        if (asked === null) return null;
+        const customerName = casual ? (asked.trim() || 'לקוח כללי') : asked;
 
-        const key = quoteKey(customerName);
+        const key = quoteKey(customerName) + (casual ? '|casual' : '');
         if (lastSavedQuote && lastSavedQuote.key === key) return lastSavedQuote.quote;
 
         const savedQuote = await saveQuote(customerName);
         if (!savedQuote) return null;
+        if (casual) savedQuote.casual = true;
         lastSavedQuote = { key, quote: savedQuote };
 
         // js/agent.js מאזין לזה כדי לרשום את הלקוח, את מחיריו ואת ההצעה האחרונה.

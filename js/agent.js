@@ -34,6 +34,9 @@
     // בלעדיהם מעבר מלקוח א' ללקוח ב' היה משאיר את המחירים של א'.
     let BASE_PRICES = {};
     let ACTIVE = null;
+    // הצעה מזדמנת (אפיון 2026-12-03): בלי לקוח, ושום דבר לא נרשם. לא נשמר במכשיר —
+    // רענון פותח את הבורר, וכל בחירת לקוח יוצאת מהמצב.
+    let CASUAL = false;
     let gateEl = null;
     // הלקוח שהיה פעיל בכניסה הקודמת — רק כדי לומר בבורר של מי הסל שנשאר
     let draftOwner = '';
@@ -523,6 +526,7 @@
     // ---------- הלקוח הפעיל ----------
 
     function setActiveCustomer(customer) {
+        CASUAL = false;
         ACTIVE = customer;
         writeJson(ACTIVE_KEY, customer ? customer.name : null);
         setField('cust-business', customer ? customer.name : '');
@@ -540,9 +544,26 @@
     function renderBar() {
         const host = document.getElementById('agent-bar');
         if (!host) return;
+        const pending = loadOutbox().length;
+        const outboxChip = pending
+            ? `<button type="button" class="agent-chip agent-chip-warn" data-act="outbox">${pending} ממתינות לשליחה</button>` : '';
+        if (!ACTIVE && CASUAL) {
+            host.innerHTML = `
+            <div class="agent-bar">
+                <div class="agent-bar-who">
+                    <strong>הצעה מזדמנת</strong>
+                    <span class="agent-bar-label">לא נשמרת ב-CRM</span>
+                </div>
+                <div class="agent-bar-actions">
+                    <button type="button" class="agent-chip" data-act="switch">בחירת לקוח</button>
+                    ${outboxChip}
+                </div>
+            </div>`;
+            bindBar(host);
+            return;
+        }
         if (!ACTIVE) { host.innerHTML = ''; return; }
 
-        const pending = loadOutbox().length;
         const last = ACTIVE.lastOrder;
         const ago = daysSince(ACTIVE.lastOrderAt);
         const qAgo = daysSince(ACTIVE.lastQuoteAt);
@@ -565,10 +586,13 @@
                 ? '<button type="button" class="agent-chip" data-act="usual">בדרך כלל</button>' : ''}
                     <button type="button" class="agent-chip" data-act="visit">רישום ביקור</button>
                     <button type="button" class="agent-chip" data-act="switch">החלף לקוח</button>
-                    ${pending ? `<button type="button" class="agent-chip agent-chip-warn" data-act="outbox">${pending} ממתינות לשליחה</button>` : ''}
+                    ${outboxChip}
                 </div>
             </div>`;
+        bindBar(host);
+    }
 
+    function bindBar(host) {
         host.querySelectorAll('[data-act]').forEach(btn => {
             btn.addEventListener('click', () => {
                 const act = btn.getAttribute('data-act');
@@ -801,6 +825,7 @@
                 </div>
                 <div class="agent-gate-foot">
                     <button type="button" class="agent-gate-btn" data-act="new">+ לקוח חדש</button>
+                    <button type="button" class="agent-gate-btn" data-act="casual">הצעה מזדמנת</button>
                     <button type="button" class="agent-gate-btn" data-act="forgotten">לקוחות שנשכחו</button>
                     <button type="button" class="agent-gate-btn" data-act="offline">הכנה לעבודה בלי רשת</button>
                 </div>
@@ -831,6 +856,7 @@
             btn.addEventListener('click', () => {
                 const act = btn.getAttribute('data-act');
                 if (act === 'new') addCustomerFlow();
+                else if (act === 'casual') startCasual();
                 else if (act === 'forgotten') renderGateList('', true);
                 else if (act === 'offline') prepareOffline();
             });
@@ -893,16 +919,32 @@
         if (!rec) return;
         setActiveCustomer(rec);
         closeGate();
-        // ערך היסטוריה יחיד מעל הבורר. כשמגיעים ממסך הבורר עצמו מחליפים את
-        // הערך שלו במקום להוסיף עוד אחד — אחרת כל החלפת לקוח הייתה מערימה
-        // שני ערכים, ו"חזור" היה דורש שתי לחיצות.
+        enterCatalogHistory();
+        toast(`מזמין עבור ${rec.name}`);
+    }
+
+    // ערך היסטוריה יחיד מעל הבורר. כשמגיעים ממסך הבורר עצמו מחליפים את
+    // הערך שלו במקום להוסיף עוד אחד — אחרת כל החלפת לקוח הייתה מערימה
+    // שני ערכים, ו"חזור" היה דורש שתי לחיצות.
+    function enterCatalogHistory() {
         try {
             const from = history.state && history.state.agentStep;
             const st = { agentStep: 'catalog' };
             if (from === 'gate') history.replaceState(st, '', location.pathname);
             else history.pushState(st, '', location.pathname);
         } catch (e) { }
-        toast(`מזמין עבור ${rec.name}`);
+    }
+
+    // הצעה מזדמנת: מחירי מחירון, שדות ריקים, ושום דבר לא נרשם (learnFromQuote יוצא
+    // מיד בהצעה המסומנת casual). שליחת הזמנה מכאן עובדת כרגיל — הזמנה היא לקוח.
+    function startCasual() {
+        setActiveCustomer(null);
+        CASUAL = true;
+        draftOwner = 'הצעה מזדמנת';
+        renderBar();
+        closeGate();
+        enterCatalogHistory();
+        toast('הצעה מזדמנת — שום דבר לא יירשם ב-CRM');
     }
 
     // טופס inline ולא prompt() — שלושה חלונות prompt רצופים על טלפון, בעמידה
@@ -976,6 +1018,8 @@
     // הצעת מחיר מודפסת: נרשמת בכרטיס ב-CRM (פעולה, מחירים, שלב) דרך התור, והעותק
     // במכשיר מתעדכן מיד. לא מונה הזמנות — הצעה אינה הזמנה.
     function learnFromQuote(quote) {
+        // הצעה מזדמנת: לא כרטיס, לא הצעה בכרטיס, לא מחירים ולא שלב
+        if (quote && quote.casual) return;
         const name = String((quote && quote.customer) || '').trim();
         if (!name || name === 'לקוח כללי') return;
 
@@ -1196,6 +1240,8 @@
 
     window.AGENT = {
         activeName: () => (ACTIVE ? ACTIVE.name : ''),
+        // הצעה מזדמנת — prepareQuote ב-app.js שואל אחרת ומסמן את ההצעה casual
+        isCasual: () => CASUAL,
         crmIdFor: crmIdFor,
         // תנאי התשלום בהצעת המחיר (app.js) — מהכרטיס ב-CRM; '' = ברירת המחדל
         paymentTermsFor: (name) => {
