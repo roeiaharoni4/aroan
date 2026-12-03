@@ -109,6 +109,15 @@ var DIGEST_FROM = '07:30';
 var DIGEST_UNTIL = '12:00';
 var REMIND_RETRY_MINUTES = 120;
 var REMIND_LATE_MINUTES = 30;
+// "האתר אתמול" בסיכום הבוקר — עבר לכאן מהסקריפט הישן של "aroam crm" (3.12.26).
+// דורש את השירות המתקדם AnalyticsData (v1beta) ב-appsscript.json של הפרויקט בענן.
+var GA_PROPERTY = 'properties/545698526';
+var SITE_HOST = 'aroam.co.il';
+var SITE_MAX_DAYS = 7;
+var SITE_SOURCES = { 'Organic Search': 'חיפוש גוגל', 'Direct': 'ישיר', 'Referral': 'הפניות',
+  'Organic Social': 'רשתות חברתיות', 'Paid Search': 'ממומן', 'Unassigned': 'אחר' };
+var SITE_LEADS = [['whatsapp_click', 'וואטסאפ'], ['phone_click', 'טלפון'], ['form_submit', 'טפסים'],
+  ['order_sent', 'הזמנות מהקטלוג']];
 
 // ---------- עזרים ----------
 
@@ -1914,8 +1923,8 @@ function digestDue_(now, lastSent) {
   return weekday_(now.date) !== 6 && time >= DIGEST_FROM && time < DIGEST_UNTIL && lastSent !== now.date;
 }
 
-// סיכום הבוקר — null כשאין שום דבר לטיפול
-function digestFor_(model, now, recon) {
+// סיכום הבוקר — null כשאין שום דבר לטיפול ואין נתוני אתר
+function digestFor_(model, now, recon, site) {
   var today = now.date;
   var tasks = model.tasks
     .filter(function (t) { return !t.done && t.due <= today; })
@@ -1952,7 +1961,10 @@ function digestFor_(model, now, recon) {
   var rc = recon || null;
   var issues = rc && !rc.error ? rc.problems.concat(rc.stuck) : [];
   var reconError = !!(rc && rc.error);
-  if (!tasks.length && !todo.length && !soon.length && !late.length && !issues.length && !reconError) return null;
+  var siteL = siteLines_(site);
+  var siteData = !!(site && !site.error);
+  if (!tasks.length && !todo.length && !soon.length && !late.length && !issues.length && !reconError &&
+      !siteData) return null;
 
   var link = function (c) { return CRM_PAGE_URL + '#c=' + c.id; };
   var sections = [];
@@ -2004,7 +2016,7 @@ function digestFor_(model, now, recon) {
   if (reconError) parts.push('בדיקת ההתאמה לא רצה');
   var text = [];
   var html = ['<div dir="rtl" style="font-family:Arial,sans-serif;font-size:15px;line-height:1.6">'];
-  var tg = ['בוקר טוב — ' + parts.join(' · ')];
+  var tg = [parts.length ? 'בוקר טוב — ' + parts.join(' · ') : 'בוקר טוב'];
   if (rc) {
     var line = '';
     if (rc.error) {
@@ -2038,14 +2050,107 @@ function digestFor_(model, now, recon) {
     html.push('</ul>');
     text.push('');
   });
+  if (siteL.length) {
+    text.push.apply(text, siteL);
+    text.push('');
+    html.push('<p style="margin-top:16px">' + siteL.map(esc_).join('<br>') + '</p>');
+    tg.push('');
+    tg.push.apply(tg, siteL);
+  }
   text.push('ה-CRM: ' + CRM_PAGE_URL);
   html.push('<p style="margin-top:16px"><a href="' + CRM_PAGE_URL + '">פתח את ה-CRM</a></p></div>');
   return {
-    subject: 'CRM — ' + parts.join(' · '),
+    subject: 'CRM — ' + (parts.length ? parts.join(' · ') : 'סיכום בוקר'),
     text: text.join('\n'),
     html: html.join(''),
     telegram: tg.join('\n')
   };
+}
+
+// הימים שנתוני האתר מכסים: מיום הסיכום הקודם (שכיסה את היום שלפניו) עד אתמול.
+// כך יום ראשון מכסה גם את שישי וגם את שבת, שבה אין סיכום. לא יותר משבוע אחורה.
+function siteRange_(today, lastDigest) {
+  var end = addDays_(today, -1);
+  var start = end;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(String(lastDigest || '')) && lastDigest < end) start = lastDigest;
+  var min = addDays_(today, -SITE_MAX_DAYS);
+  if (start < min) start = min;
+  return { start: start, end: end };
+}
+
+function sitePath_(p) {
+  try {
+    return decodeURIComponent(String(p));
+  } catch (e) {
+    return String(p);
+  }
+}
+
+// השורות של "האתר אתמול". stats — מ-readSiteStats_: null (אין שירות) ⇒ כלום; {error} ⇒ שורת כשל.
+function siteLines_(stats) {
+  if (!stats) return [];
+  if (stats.error) return ['האתר: לא הצלחתי למשוך נתונים מאנליטיקס.'];
+  var label = stats.start === stats.end ? 'האתר אתמול' : 'האתר ' + fmtDay_(stats.start) + '–' + fmtDay_(stats.end);
+  if (!stats.sessions) return [label + ': לא היו מבקרים.'];
+  var lines = [label + ': ' + stats.users + ' מבקרים · ' + stats.sessions + ' ביקורים · ' +
+    stats.views + ' צפיות בדפים'];
+  if (stats.sources && stats.sources.length) {
+    lines.push('מקורות: ' + stats.sources.map(function (x) {
+      return (SITE_SOURCES[x.name] || x.name) + ' ' + x.count;
+    }).join(', '));
+  }
+  if (stats.pages && stats.pages.length) {
+    lines.push('דפים: ' + stats.pages.map(function (x) { return sitePath_(x.path) + ' ' + x.count; }).join(', '));
+  }
+  var leads = SITE_LEADS
+    .filter(function (x) { return stats.leads && stats.leads[x[0]]; })
+    .map(function (x) { return x[1] + ' ' + stats.leads[x[0]]; });
+  lines.push(leads.length ? 'פניות מהאתר: ' + leads.join(' · ') : 'לא נרשמו פניות מהאתר.');
+  return lines;
+}
+
+// נתוני GA4 של האתר החי בלבד (hostName), לטווח של siteRange_. null כשהשירות לא מוגדר
+// בפרויקט; {error: true} בכשל — וסיכום הבוקר נשלח בלי הנתונים.
+function readSiteStats_(range) {
+  if (typeof AnalyticsData === 'undefined') return null;
+  try {
+    var host = { filter: { fieldName: 'hostName', stringFilter: { value: SITE_HOST } } };
+    var run = function (req) {
+      req.dateRanges = [{ startDate: range.start, endDate: range.end }];
+      return AnalyticsData.Properties.runReport(req, GA_PROPERTY) || {};
+    };
+    var num = function (row, i) { return Number(row.metricValues[i].value) || 0; };
+    var t = run({ metrics: [{ name: 'activeUsers' }, { name: 'sessions' }, { name: 'screenPageViews' }],
+      dimensionFilter: host });
+    var tr = t.rows && t.rows[0];
+    var stats = { start: range.start, end: range.end, users: tr ? num(tr, 0) : 0,
+      sessions: tr ? num(tr, 1) : 0, views: tr ? num(tr, 2) : 0, sources: [], pages: [], leads: {} };
+    if (!stats.sessions) return stats;
+    var top = function (dim, metric) {
+      var r = run({ dimensions: [{ name: dim }], metrics: [{ name: metric }], dimensionFilter: host,
+        orderBys: [{ metric: { metricName: metric }, desc: true }], limit: 3 });
+      return (r.rows || []).map(function (row) {
+        return { name: row.dimensionValues[0].value, count: num(row, 0) };
+      });
+    };
+    stats.sources = top('sessionDefaultChannelGroup', 'sessions');
+    stats.pages = top('pagePath', 'screenPageViews').map(function (x) { return { path: x.name, count: x.count }; });
+    var conv = run({ dimensions: [{ name: 'eventName' }], metrics: [{ name: 'eventCount' }],
+      dimensionFilter: { andGroup: { expressions: [host, { filter: { fieldName: 'eventName',
+        inListFilter: { values: SITE_LEADS.map(function (x) { return x[0]; }) } } }] } } });
+    (conv.rows || []).forEach(function (row) { stats.leads[row.dimensionValues[0].value] = num(row, 0); });
+    return stats;
+  } catch (e) {
+    Logger.log('CRM site: ' + e);
+    return { error: true };
+  }
+}
+
+// הרצה ידנית אחת מהעורך אחרי שהשירות AnalyticsData נוסף: מבקשת את ההרשאה לאנליטיקס
+// ומציגה ביומן את מה שייכנס לסיכום הבוקר הבא.
+function authorizeSite() {
+  var now = now_();
+  Logger.log(siteLines_(readSiteStats_(siteRange_(now.date, null))).join('\n'));
 }
 
 // שליחה לטלגרם. false כשאין טוקן או צ'אט, או כשהשליחה נכשלה — כולל HTTP 200 בלי ok
@@ -2123,7 +2228,7 @@ function tick() {
         Logger.log('CRM reconcile: ' + e);
         recon = { error: true };
       }
-      var d = digestFor_(model, now, recon);
+      var d = digestFor_(model, now, recon, readSiteStats_(siteRange_(now.date, lastDigest)));
       if (d) {
         try {
           MailApp.sendEmail({ to: NOTIFY_EMAIL, subject: d.subject, body: d.text, htmlBody: d.html });

@@ -33,7 +33,7 @@ function loadGs() {
     '   chatFromUpdates_: chatFromUpdates_, itemsJson_: itemsJson_, reconcileFor_: reconcileFor_,' +
     '   itemsFromText_: itemsFromText_, addDays_: addDays_, openQuotes_: openQuotes_,' +
     '   reportFor_: reportFor_, reportDue_: reportDue_, reportMessage_: reportMessage_,' +
-    '   usualFor_: usualFor_, visitFields_: visitFields_ };')();
+    '   usualFor_: usualFor_, visitFields_: visitFields_, siteRange_: siteRange_, siteLines_: siteLines_ };')();
 }
 
 const gs = loadGs();
@@ -826,6 +826,7 @@ function loadApp(opts) {
   };
   const password = opts.password === undefined ? P : opts.password;
   const secret = opts.secret === undefined ? S : opts.secret;
+  if (opts.analytics) env.AnalyticsData = opts.analytics;
   const names = Object.keys(env);
   const gsApp = new Function(...names, '__clock',
     src + '\n' +
@@ -2209,6 +2210,89 @@ test('visit: אותו ביקור פעמיים — פעם אחת; שגיאות ל
   assert.strictEqual(a.text.length, 'דיברנו — '.length + 500);
   assert.strictEqual(app.call({ action: 'visit', id, visitId: 'Vmk2x9ab07', outcome: 'talked',
     follow: 'week' }).error, 'unauthorized');
+});
+
+// ---------- "האתר אתמול" בסיכום הבוקר (מהסקריפט הישן, 3.12.26) ----------
+
+const SITE = { start: '2026-12-02', end: '2026-12-02', users: 23, sessions: 31, views: 80,
+  sources: [{ name: 'Organic Search', count: 15 }, { name: 'Direct', count: 10 }, { name: 'ChatGPT', count: 2 }],
+  pages: [{ path: '/', count: 20 }, { path: '/catalog/%D7%A0%D7%99%D7%99%D7%A8/', count: 9 }],
+  leads: { whatsapp_click: 2, form_submit: 1 } };
+
+test('האתר: הטווח — אתמול; אחרי שבת — שישי ושבת; לא יותר משבוע', () => {
+  assert.deepStrictEqual(gs.siteRange_('2026-12-03', '2026-12-02'), { start: '2026-12-02', end: '2026-12-02' });
+  assert.deepStrictEqual(gs.siteRange_('2026-12-06', '2026-12-04'), { start: '2026-12-04', end: '2026-12-05' });
+  assert.deepStrictEqual(gs.siteRange_('2026-12-03', null), { start: '2026-12-02', end: '2026-12-02' });
+  assert.deepStrictEqual(gs.siteRange_('2026-12-03', 'זבל'), { start: '2026-12-02', end: '2026-12-02' });
+  assert.deepStrictEqual(gs.siteRange_('2026-12-30', '2026-12-01'), { start: '2026-12-23', end: '2026-12-29' });
+});
+
+test('האתר: השורות — מבקרים, מקורות בעברית, דפים, פניות', () => {
+  const l = gs.siteLines_(SITE);
+  assert.strictEqual(l[0], 'האתר אתמול: 23 מבקרים · 31 ביקורים · 80 צפיות בדפים');
+  assert.strictEqual(l[1], 'מקורות: חיפוש גוגל 15, ישיר 10, ChatGPT 2');
+  assert.strictEqual(l[2], 'דפים: / 20, /catalog/נייר/ 9');
+  assert.strictEqual(l[3], 'פניות מהאתר: וואטסאפ 2 · טפסים 1');
+  const two = gs.siteLines_(Object.assign({}, SITE, { start: '2026-12-04', end: '2026-12-05', leads: {} }));
+  assert.ok(two[0].indexOf('האתר 04.12–05.12: ') === 0, two[0]);
+  assert.strictEqual(two[3], 'לא נרשמו פניות מהאתר.');
+  assert.deepStrictEqual(gs.siteLines_(Object.assign({}, SITE, { sessions: 0 })), ['האתר אתמול: לא היו מבקרים.']);
+  assert.deepStrictEqual(gs.siteLines_({ error: true }), ['האתר: לא הצלחתי למשוך נתונים מאנליטיקס.']);
+  assert.deepStrictEqual(gs.siteLines_(null), []);
+});
+
+test('סיכום הבוקר: נתוני האתר לבד שולחים סיכום; כשל באנליטיקס לבד — לא', () => {
+  const empty = { contacts: [], activities: [], tasks: [] };
+  const d = gs.digestFor_(empty, RNOW, null, SITE);
+  assert.strictEqual(d.subject, 'CRM — סיכום בוקר');
+  assert.ok(d.telegram.indexOf('בוקר טוב\n') === 0, d.telegram);
+  assert.ok(d.telegram.indexOf('האתר אתמול: 23 מבקרים') > 0, d.telegram);
+  assert.ok(d.text.indexOf('פניות מהאתר: וואטסאפ 2') > 0, d.text);
+  assert.ok(d.html.indexOf('/catalog/נייר/') > 0);
+  assert.strictEqual(gs.digestFor_(empty, RNOW, null, { error: true }), null);
+  const withTask = gs.digestFor_({ contacts: [], activities: [],
+    tasks: [{ id: 'T', contactId: '', text: 'משימה', due: '2026-11-22', time: '', done: '' }] }, RNOW, null, { error: true });
+  assert.ok(withTask.text.indexOf('לא הצלחתי למשוך נתונים מאנליטיקס') > 0, withTask.text);
+  assert.ok(withTask.text.indexOf('משימה') < withTask.text.indexOf('האתר'), 'האתר אחרי הסעיפים');
+});
+
+test('tick: סיכום הבוקר מושך את האתר מאנליטיקס — רק aroam.co.il, מיום הסיכום הקודם', () => {
+  const reqs = [];
+  const analytics = { Properties: { runReport(req, prop) {
+    reqs.push({ req, prop });
+    const dim = req.dimensions ? req.dimensions[0].name : '';
+    const row = (d, v) => ({ dimensionValues: [{ value: d }], metricValues: [{ value: String(v) }] });
+    if (!dim) return { rows: [{ metricValues: [{ value: '23' }, { value: '31' }, { value: '80' }] }] };
+    if (dim === 'sessionDefaultChannelGroup') return { rows: [row('Organic Search', 15)] };
+    if (dim === 'pagePath') return { rows: [row('/', 20)] };
+    return { rows: [row('phone_click', 3)] };
+  } } };
+  const app = loadApp({ analytics, props: { TELEGRAM_TOKEN: 'tok', TELEGRAM_CHAT_ID: '42', LAST_DIGEST: '2026-12-04', LAST_REPORT: '2026-11' },
+    now: { date: '2026-12-06', stamp: '2026-12-06 07:35' } });
+  app.tick();
+  app.tick();
+  assert.strictEqual(reqs.length, 4, 'פעם אחת ביום');
+  reqs.forEach(r => {
+    assert.strictEqual(r.prop, 'properties/545698526');
+    assert.deepStrictEqual(r.req.dateRanges, [{ startDate: '2026-12-04', endDate: '2026-12-05' }]);
+    assert.ok(JSON.stringify(r.req.dimensionFilter).indexOf('"hostName"') > 0, 'רק האתר החי');
+  });
+  assert.strictEqual(app.sent.mails.length, 1);
+  assert.strictEqual(app.sent.telegram.length, 1);
+  assert.ok(app.sent.telegram[0].text.indexOf('האתר 04.12–05.12: 23 מבקרים') > 0, app.sent.telegram[0].text);
+  assert.ok(app.sent.telegram[0].text.indexOf('פניות מהאתר: טלפון 3') > 0);
+});
+
+test('tick: כשל באנליטיקס לא מפיל את סיכום הבוקר', () => {
+  const analytics = { Properties: { runReport() { throw new Error('no access'); } } };
+  const app = loadApp({ analytics, props: { TELEGRAM_TOKEN: 'tok', TELEGRAM_CHAT_ID: '42', LAST_REPORT: '2026-10' } });
+  app.call({ action: 'event', secret: S, event: LEAD });
+  app.sent.telegram.length = 0;
+  app.setNow({ date: '2026-11-03', stamp: '2026-11-03 07:32' });
+  app.tick();
+  assert.strictEqual(app.sent.mails.length, 1);
+  assert.ok(app.sent.mails[0].body.indexOf('לא הצלחתי למשוך נתונים מאנליטיקס') > 0);
+  assert.strictEqual(app.props.LAST_DIGEST, '2026-11-03');
 });
 
 let failed = 0;
