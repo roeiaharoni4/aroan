@@ -999,17 +999,26 @@
 
         // ה-CRM לומד את אותם מחירים מההזמנה עצמה (דרך סקריפט ההזמנות); כאן העותק
         // מתעדכן מיד, כדי שבלי רשת המחיר יחול כבר בהזמנה הבאה
-        const rec = upsertCustomer(name, {
+        const patch = {
             phone: [detail.customer && detail.customer.phone, existing && existing.phone]
                 .find(p => p && !isOwnPhone(p)) || '',
             contact: (detail.customer && detail.customer.contact) || (existing && existing.contact) || '',
             address: (detail.customer && detail.customer.address) || (existing && existing.address) || '',
             prices: prices,
-            pricesAt: pricesAt,
-            lastOrder: { date: new Date().toISOString().slice(0, 10), orderId: detail.orderId, items: items },
-            lastOrderAt: new Date().toISOString(),
-            orderCount: ((existing && existing.orderCount) || 0) + 1
-        });
+            pricesAt: pricesAt
+        };
+        // "הצעת מחיר" כמסמך בריווחית: ב-CRM היא נרשמת כהצעה (8.12.26) — וכך גם כאן,
+        // בלי למנות הזמנה
+        if (Number(detail.payload && detail.payload.rivhitDocType) === 6) {
+            patch.lastQuote = { date: new Date().toISOString().slice(0, 10), quoteId: detail.orderId,
+                total: detail.totals && detail.totals.total, items: items };
+            patch.lastQuoteAt = new Date().toISOString();
+        } else {
+            patch.lastOrder = { date: new Date().toISOString().slice(0, 10), orderId: detail.orderId, items: items };
+            patch.lastOrderAt = new Date().toISOString();
+            patch.orderCount = ((existing && existing.orderCount) || 0) + 1;
+        }
+        const rec = upsertCustomer(name, patch);
 
         ACTIVE = rec;
         renderBar();

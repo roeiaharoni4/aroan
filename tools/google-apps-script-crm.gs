@@ -279,7 +279,7 @@ function activityFor_(ev, contactId, at) {
     if (trim_(ev.gclid)) where.push('gclid: ' + trim_(ev.gclid));
     if (where.length) lines.push(where.join(' · '));
   } else {
-    type = ev.type === 'quote_request' ? 'בקשת הצעת מחיר' : 'הזמנה';
+    type = ev.type === 'quote_request' ? 'בקשת הצעת מחיר' : ev.type === 'quote' ? 'הצעת מחיר' : 'הזמנה';
     var parts = [];
     if (trim_(ev.totalItems)) parts.push(trim_(ev.totalItems) + ' פריטים');
     if (Number(ev.totalPrice) > 0) parts.push(Number(ev.totalPrice).toFixed(2) + ' ₪');
@@ -337,6 +337,12 @@ function applyEvent_(model, ev, now) {
   if (ev.type === 'order') {
     c.stage = 'לקוח';
     c.followUp = '';
+  } else if (ev.type === 'quote') {
+    // הצעת מחיר שנשלחה מדף הסוכן בכפתור השליחה, עם "הצעת מחיר" כמסמך בריווחית
+    // (8.12.26). אותם כללים כמו בהצעה מודפסת (handleQuote_).
+    if (c.stage !== 'לקוח') c.stage = 'נשלחה הצעה';
+    var follow = addDays_(at.slice(0, 10), QUOTE_FOLLOW_DAYS, true);
+    if (!c.followUp || c.followUp > follow) c.followUp = follow;
   } else {
     // שלב לא יורד לבד; רק מי שסומן "לא רלוונטי" נפתח מחדש
     if (c.stage === 'לא רלוונטי') c.stage = 'חדש';
@@ -800,7 +806,7 @@ function publicOf_(o, keys) {
 // ---------- פעולות ----------
 
 function handleEvent_(ev) {
-  if (['lead', 'quote_request', 'order'].indexOf(ev.type) < 0) return { ok: false, error: 'bad event' };
+  if (['lead', 'quote_request', 'order', 'quote'].indexOf(ev.type) < 0) return { ok: false, error: 'bad event' };
   var model = readModel_(book_());
   var res = applyEvent_(model, ev, now_());
   // rivhitNo — לסקריפט ההזמנות, לקובץ הקליטה לריווחית שמצורף למייל
@@ -810,8 +816,8 @@ function handleEvent_(ev) {
   }
   // הזמנה מדף הסוכן: המחירים שנשלחו בה הם המחירים שסוכמו עם הלקוח. מהאתר — לא:
   // בקטלוג העסקי אין מחירים, וה-price שם בא מהמחירון הכללי.
-  if (ev.type === 'order' && ev.via === 'דף הסוכן') {
-    learnPrices_(model, res.contact.id, ev.items, 'הזמנה', res.activity.at);
+  if ((ev.type === 'order' || ev.type === 'quote') && ev.via === 'דף הסוכן') {
+    learnPrices_(model, res.contact.id, ev.items, ev.type === 'quote' ? 'הצעה' : 'הזמנה', res.activity.at);
   }
   save_(model, [res.contact], res.attached ? [] : [res.activity]);
   savePrices_(model);
@@ -1411,6 +1417,17 @@ function normStatus_(s) {
   return ORDER_STATUSES.indexOf(s) >= 0 ? s : 'חדשה';
 }
 
+// מספרי הזמנה שנרשמו ב-CRM כהצעת מחיר: הצעה מדף הסוכן שנשלחה בכפתור השליחה עם
+// "הצעת מחיר" כמסמך בריווחית (8.12.26). היא בגיליון ההזמנות, אבל אינה הזמנה — לא
+// במסך ההזמנות, לא בדוח החודשי ולא בתקועות של סיכום הבוקר.
+function quoteOrderIds_(activities) {
+  var out = {};
+  (activities || []).forEach(function (a) {
+    if (a.orderId && a.type === 'הצעת מחיר') out[a.orderId] = true;
+  });
+  return out;
+}
+
 function channelOf_(orderId) {
   var p = trim_(orderId).slice(0, 3);
   if (p === 'AR-' || p === 'HM-') return 'אתר';
@@ -1432,10 +1449,12 @@ function handleOrders_(days) {
   var today = now_().date;
   var byOrder = {};
   model.activities.forEach(function (a) { if (a.orderId) byOrder[a.orderId] = a.contactId; });
+  var quotes = quoteOrderIds_(model.activities);
   var seen = {};
   var out = [];
   rows.forEach(function (r) {
     if (r.receivedAt && daysBetween_(r.receivedAt, today) > n) return;
+    if (quotes[r.orderId]) return;
     if (seen[r.orderId]) { seen[r.orderId].duplicate = true; return; }
     var o = {
       orderId: r.orderId, receivedAt: r.receivedAt, business: r.business, contact: r.contact,
@@ -1583,7 +1602,8 @@ function totalsOf_(rows) {
 // month — YYYY-MM. rows — מ-orderRowsFromValues_. הלקוח: הרשת כשורה אחת; אחרת איש הקשר
 // ב-CRM לפי מספר ההזמנה, ובלי התאמה — שם העסק מהשורה.
 function reportFor_(rows, model, month) {
-  var all = reportRows_(rows);
+  var quotes = quoteOrderIds_(model.activities);
+  var all = reportRows_(rows).filter(function (r) { return !quotes[trim_(r.orderId)]; });
   var inMonth = function (m) {
     return all.filter(function (r) { return String(r.receivedAt).slice(0, 7) === m; });
   };
@@ -1862,6 +1882,7 @@ function reconcileFor_(rows, model, now, lastDigest) {
   var from = lastDigest && lastDigest < today ? lastDigest : prevDay_(today);
   var inCrm = {};
   model.activities.forEach(function (a) { if (a.orderId) inCrm[a.orderId] = true; });
+  var quotes = quoteOrderIds_(model.activities);
   var counts = { total: 0, site: 0, agent: 0, chain: 0, other: 0 };
   var key = { 'אתר': 'site', 'סוכן': 'agent', 'רשת': 'chain', 'אחר': 'other' };
   var times = {};
@@ -1877,7 +1898,7 @@ function reconcileFor_(rows, model, now, lastDigest) {
     var age = daysBetween_(day, today);
     var first = !seen[r.orderId];
     seen[r.orderId] = true;
-    if (first && day >= from) {
+    if (first && day >= from && !quotes[r.orderId]) {
       counts.total++;
       counts[key[channelOf_(r.orderId)]]++;
     }
@@ -1891,7 +1912,7 @@ function reconcileFor_(rows, model, now, lastDigest) {
         problems.push({ orderId: r.orderId, business: label, detail: 'מספר כפול (' + times[r.orderId] + ' שורות)' });
       }
     }
-    if (!first || age > 60 || day < ORDERS_STATUS_SINCE) return;
+    if (!first || quotes[r.orderId] || age > 60 || day < ORDERS_STATUS_SINCE) return;
     var st = normStatus_(r.status);
     var since = String(trim_(r.statusAt) || r.receivedAt).slice(0, 10);
     if (st === 'חדשה' && day < prevBiz) {

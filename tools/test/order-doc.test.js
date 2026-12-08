@@ -348,6 +348,18 @@ test('CRM: הזמנה עסקית עם סכום מחירון, והזמנה מדף
   assert.strictEqual(sl.crmId, '');
 });
 
+test('CRM: דף הסוכן עם "הצעת מחיר" כמסמך בריווחית — אירוע הצעה ולא הזמנה', () => {
+  const ev = (o) => gs.crmEventFor_(Object.assign({}, B2B, { orderId: 'SL-20261208-862662', showPrices: true }, o), null);
+  assert.strictEqual(ev({ rivhitDocType: 6 }).type, 'quote');
+  assert.strictEqual(ev({ rivhitDocType: '6' }).type, 'quote');
+  assert.strictEqual(ev({ rivhitDocType: 6 }).via, 'דף הסוכן');
+  assert.strictEqual(ev({ rivhitDocType: 7 }).type, 'order');
+  assert.strictEqual(ev({ rivhitDocType: 4 }).type, 'order');
+  assert.strictEqual(ev({}).type, 'order', 'app.js ישן בלי השדה — הזמנה');
+  // מהאתר אין בחירה — גם אם השדה הגיע איכשהו
+  assert.strictEqual(gs.crmEventFor_(Object.assign({}, B2B_PRICED, { rivhitDocType: 6 }), null).type, 'order');
+});
+
 test('CRM: מזהה הכרטיס מדף הסוכן עובר לאירוע — רק ב-SL', () => {
   const withId = (orderId) => gs.crmEventFor_(Object.assign({}, B2B, { orderId: orderId,
     showPrices: orderId.indexOf('SL-') === 0,

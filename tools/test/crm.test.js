@@ -164,6 +164,37 @@ test('הזמנה: לקוח, מונה, תאריך חזרה מתאפס, כתובת
   assert.strictEqual(a.by, 'הזמנות');
 });
 
+// 8.12.26: הצעה מדף הסוכן שנשלחה בכפתור השליחה עם "הצעת מחיר" כמסמך בריווחית נרשמה
+// כהזמנה (עמנואל נעה בע"מ) — הלקוח הפך ל"לקוח" עם הזמנה אחת.
+const AGENT_QUOTE = Object.assign({}, ORDER, { type: 'quote', via: 'דף הסוכן', orderId: 'SL-20261102-222222' });
+
+test('הצעת מחיר מדף הסוכן: פעולת הצעה, "נשלחה הצעה", לחזור בעוד 3 ימים — ולא הזמנה', () => {
+  const m = emptyModel();
+  const r = gs.applyEvent_(m, AGENT_QUOTE, NOW);
+  const c = m.contacts[0];
+  assert.strictEqual(r.activity.type, 'הצעת מחיר');
+  assert.strictEqual(r.activity.orderId, 'SL-20261102-222222');
+  assert.ok(r.activity.text.indexOf('מדף הסוכן') >= 0, r.activity.text);
+  assert.strictEqual(c.stage, 'נשלחה הצעה');
+  assert.strictEqual(c.followUp, '2026-11-05');
+  assert.strictEqual(c.orders, '0');
+  assert.strictEqual(c.lastOrder, '');
+  assert.strictEqual(c.source, 'דף הסוכן');
+  // שוב אותו מספר — בלי כפילות
+  assert.strictEqual(gs.applyEvent_(m, AGENT_QUOTE, NOW).skipped, true);
+  assert.strictEqual(m.activities.length, 1);
+});
+
+test('הצעת מחיר מדף הסוכן ללקוח קיים: נשאר "לקוח", המונה לא זז', () => {
+  const m = emptyModel();
+  gs.applyEvent_(m, ORDER, NOW);
+  gs.applyEvent_(m, AGENT_QUOTE, NOW);
+  const c = m.contacts[0];
+  assert.strictEqual(c.stage, 'לקוח');
+  assert.strictEqual(c.orders, '1');
+  assert.strictEqual(c.followUp, '2026-11-05');
+});
+
 test('מספר הזמנה שכבר רשום — בלי כפילות', () => {
   const m = emptyModel();
   gs.applyEvent_(m, ORDER, NOW);
@@ -643,6 +674,17 @@ test('דוח חודשי: לקוחות מובילים — רשת בשורה אח�
   const empty = gs.reportFor_(REPORT_ROWS, REPORT_MODEL, '2026-06');
   assert.strictEqual(empty.totals.count, 0);
   assert.deepStrictEqual(empty.topCustomers, []);
+});
+
+test('דוח חודשי: הצעה מדף הסוכן שבגיליון ההזמנות לא נספרת', () => {
+  const rows = REPORT_ROWS.concat([RR({ orderId: 'SL-30', business: 'משרדי אלפא', totalPrice: '500',
+    items: 'אקונומיקה (מק"ט ניק001) x9 יח׳' })]);
+  const model = { contacts: REPORT_MODEL.contacts, activities: REPORT_MODEL.activities.concat([
+    { contactId: 'C1', orderId: 'SL-30', type: 'הצעת מחיר', at: '2026-11-05 10:00' }]) };
+  const rep = gs.reportFor_(rows, model, '2026-11');
+  assert.strictEqual(rep.totals.count, 4);
+  assert.strictEqual(rep.totals.agent.amount, 300.5);
+  assert.strictEqual(rep.topProducts[0].qty, 10);
 });
 
 test('דוח חודשי: נשלח בשבוע הראשון, לא בשבת, 07:30–12:00, פעם בחודש', () => {
@@ -1604,6 +1646,19 @@ test('מחירים: הזמנה מדף הסוכן נלמדת לכרטיס — ר�
   assert.strictEqual(app.crm.sheets['מחירי לקוחות'].untyped, false);
 });
 
+test('מחירים: הצעה מדף הסוכן דרך סקריפט ההזמנות נלמדת עם המקור "הצעה"', () => {
+  const app = loadApp();
+  const r = app.call({ action: 'event', secret: S, event: Object.assign({}, SL_EVENT, { type: 'quote' }) });
+  assert.strictEqual(r.ok, true);
+  const rows = priceRows(app);
+  assert.strictEqual(rows.length, 1);
+  assert.deepStrictEqual(rows[0].slice(0, 6), [r.id, 'חדפ014', 'מזלג קשיח', '4.5', '2026-11-02 10:42', 'הצעה']);
+  const list = app.call({ action: 'list', password: P });
+  assert.strictEqual(list.activities[0].type, 'הצעת מחיר');
+  assert.strictEqual(list.contacts[0].stage, 'נשלחה הצעה');
+  assert.strictEqual(app.call({ action: 'event', secret: S, event: Object.assign({}, SL_EVENT, { type: 'bogus' }) }).error, 'bad event');
+});
+
 test('מחירים: הזמנה מהאתר לא נלמדת, וכפילות לא נלמדת שוב', () => {
   const app = loadApp();
   app.call({ action: 'event', secret: S, event: Object.assign({}, ORDER, { items: SL_ITEMS }) });
@@ -1857,6 +1912,18 @@ test('orders: נרמול סטטוס, ערוץ, contactId, כפילות, וסדר
   assert.strictEqual(app.call({ action: 'orders' }).error, 'unauthorized');
 });
 
+test('orders: הצעה מדף הסוכן שבגיליון ההזמנות לא מופיעה במסך ההזמנות', () => {
+  const orders = statusBook([
+    O(new Date(2026, 10, 10, 9, 0), 'SL-20261110-111111', 'משרדי אלפא', 'חדשה'),
+    O(new Date(2026, 10, 11, 9, 0), 'SL-20261111-222222', 'משרדי אלפא', 'חדשה')
+  ]);
+  const app = loadApp({ orders, now: { date: '2026-11-17', stamp: '2026-11-17 08:00' } });
+  app.call({ action: 'event', secret: S, event: Object.assign({}, ORDER,
+    { type: 'quote', via: 'דף הסוכן', orderId: 'SL-20261111-222222' }) });
+  const r = app.call({ action: 'orders', password: P });
+  assert.deepStrictEqual(r.orders.map(o => o.orderId), ['SL-20261110-111111']);
+});
+
 test('order_status: כמה מספרים, שורות כפולות, missing, כותרת חדשה ורשימה נפתחת', () => {
   const orders = statusBook([
     O(new Date(2026, 10, 12, 9, 0), 'RA-20261112-333333', 'גלילות — טומי', 'חדשה'),
@@ -1937,6 +2004,18 @@ test('התאמה: תקועות — לא נקלטה, לא סופקה, סופקה 
   assert.deepStrictEqual(ids('בלי חשבונית'), []);
   const dec = gs.reconcileFor_(rows, model, { date: '2026-12-01', stamp: '2026-12-01 07:30' }, '2026-11-30');
   assert.ok(dec.stuck.some(p => p.orderId === 'AR-24' && p.detail.indexOf('בלי חשבונית') >= 0));
+});
+
+test('התאמה: הצעה מדף הסוכן לא נספרת ולא "תקועה", אבל בעיות בה עדיין מופיעות', () => {
+  const rows = [
+    rrow({ orderId: 'SL-40', receivedAt: '2026-11-18 10:00' }),
+    rrow({ orderId: 'SL-41', receivedAt: '2026-11-21 10:00', pdf: '' })
+  ];
+  const model = { contacts: [], activities: rows.map(x => ({ orderId: x.orderId, contactId: 'C', type: 'הצעת מחיר' })) };
+  const r = gs.reconcileFor_(rows, model, RNOW, '2026-11-20');
+  assert.strictEqual(r.counts.total, 0);
+  assert.deepStrictEqual(r.stuck, []);
+  assert.deepStrictEqual(r.problems.map(p => p.orderId), ['SL-41']);
 });
 
 test('סיכום הבוקר: בעיות התאמה מוסיפות סעיף ונכנסות לכותרת; "הכל תקין" לבד לא שולח', () => {

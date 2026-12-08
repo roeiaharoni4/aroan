@@ -636,7 +636,9 @@ function crmEventFor_(data, pdf) {
   // הזמנת צרכן בלי השדה showPrices (app.js ישן בקאש): יש לה שיטת אספקה ואין לה שם עסק
   if (prefix === 'AR-' && (c.shipping || !c.business)) return null;
   return {
-    type: prefix === 'HM-' ? 'quote_request' : 'order',
+    // דף הסוכן עם "הצעת מחיר" כמסמך בריווחית (6) — נרשם ב-CRM כהצעה ולא כהזמנה (8.12.26)
+    type: prefix === 'HM-' ? 'quote_request'
+      : prefix === 'SL-' && Number(data.rivhitDocType) === 6 ? 'quote' : 'order',
     via: prefix === 'SL-' ? 'דף הסוכן' : 'אתר',
     orderId: id,
     business: String(c.business || ''),
