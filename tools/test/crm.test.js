@@ -1539,7 +1539,8 @@ test('מיזוג: פעולות ומשימות עוברות, שדות נשמרי�
   assert.ok(/מסעדת הגפן — סניף/.test(log[0].text) && /0549998888/.test(log[0].text), log[0].text);
   assert.strictEqual(list.tasks.length, 1);
   assert.strictEqual(list.tasks[0].contactId, existing);
-  assert.deepStrictEqual(app.crm.sheets['אנשי קשר'].rows[0].slice(-2), ['טלפונים נוספים', 'תנאי תשלום']);
+  assert.deepStrictEqual(app.crm.sheets['אנשי קשר'].rows[0].slice(-5),
+    ['טלפונים נוספים', 'תנאי תשלום', 'סבב מכירות', 'תחנה בסבב', 'ביקור בסבב']);
 });
 
 test('מיזוג: הזמנה הבאה מהטלפון שמוזג מגיעה לכרטיס הקיים, עם מספר הלקוח שלו', () => {
@@ -2133,7 +2134,8 @@ test('תנאי תשלום: עדכון, חיתוך ל-100, ריק מותר; בכ�
   const d = app.call({ action: 'agent_data', password: P });
   assert.strictEqual(d.contacts[0].paymentTerms, 'שוטף + 30');
   assert.strictEqual(app.call({ action: 'contacts', password: P }).contacts[0].paymentTerms, 'שוטף + 30');
-  assert.deepStrictEqual(app.crm.sheets['אנשי קשר'].rows[0].slice(-2), ['טלפונים נוספים', 'תנאי תשלום']);
+  assert.deepStrictEqual(app.crm.sheets['אנשי קשר'].rows[0].slice(-5),
+    ['טלפונים נוספים', 'תנאי תשלום', 'סבב מכירות', 'תחנה בסבב', 'ביקור בסבב']);
 });
 
 test('תנאי תשלום: גיליון קיים בלי העמודה מקבל אותה בסוף, והשורה הקיימת נקראת', () => {
@@ -2160,6 +2162,76 @@ test('מיזוג: תנאי תשלום מושלמים לכרטיס בלי תנא�
   s.app.call({ action: 'update', password: P, id: s.fresh, fields: { paymentTerms: 'שוטף + 30' } });
   s.app.call({ action: 'merge', password: P, from: s.fresh, to: s.existing });
   assert.strictEqual(s.app.call({ action: 'list', password: P }).contacts[0].paymentTerms, 'מזומן');
+});
+
+// ---------- סבב מכירות (אפיון 2026-12-11) ----------
+
+test('סבב מכירות: עדכון הסבב, התחנה והביקור; ערכים לא תקינים נדחים בלי לשנות דבר', () => {
+  const app = loadApp();
+  const id = app.call({ action: 'agent_customer', password: P, name: 'לנפלסט' }).id;
+  const up = (fields) => app.call({ action: 'update', password: P, id, fields });
+  let r = up({ round: 'ראשון לציון מזרח', roundStop: '17', roundDone: '' });
+  assert.strictEqual(r.ok, true, JSON.stringify(r));
+  assert.strictEqual(r.contact.round, 'ראשון לציון מזרח');
+  assert.strictEqual(r.contact.roundStop, '17');
+  assert.strictEqual(up({ roundDone: '2026-11-02' }).contact.roundDone, '2026-11-02');
+  assert.strictEqual(up({ roundStop: 'א' }).error, 'bad round');
+  assert.strictEqual(up({ roundDone: 'אתמול', round: 'אחר' }).error, 'bad date');
+  const c = app.call({ action: 'list', password: P }).contacts[0];
+  assert.deepStrictEqual([c.round, c.roundStop, c.roundDone], ['ראשון לציון מזרח', '17', '2026-11-02']);
+  r = up({ round: '', roundStop: '', roundDone: '' });
+  assert.deepStrictEqual([r.contact.round, r.contact.roundStop, r.contact.roundDone], ['', '', '']);
+});
+
+test('סבב מכירות: גיליון קיים מקבל את שלוש העמודות בסוף, והשורה הקיימת נקראת', () => {
+  const crm = fakeBook();
+  const sh = crm.insertSheet('אנשי קשר');
+  sh.rows.push(['מזהה', 'שם', 'עסק', 'טלפון', 'אימייל', 'כתובת', 'שלב', 'לחזור בתאריך', 'מקור', 'נוצר',
+    'פעולה אחרונה', 'הזמנות', 'הזמנה אחרונה', 'מספר לקוח בריווחית', 'טלפונים נוספים', 'תנאי תשלום']);
+  sh.rows.push(['C1', 'דנה', 'מסעדת הגפן', '0501234567', '', '', 'לקוח', '', 'אתר', '2026-10-01 09:00',
+    '2026-10-01 09:00', '1', '2026-10-01', '', '', 'שוטף + 30']);
+  const app = loadApp({ crm });
+  const c = app.call({ action: 'list', password: P }).contacts[0];
+  assert.strictEqual(c.paymentTerms, 'שוטף + 30');
+  assert.strictEqual(c.round, '');
+  assert.deepStrictEqual(sh.rows[0].slice(16), ['סבב מכירות', 'תחנה בסבב', 'ביקור בסבב']);
+});
+
+test('סבב מכירות: ביקור מדף הסוכן מסמן את התחנה; ביקור חוזר לא משנה את התאריך', () => {
+  const app = loadApp();
+  const id = app.call({ action: 'agent_customer', password: P, name: 'לנפלסט' }).id;
+  app.call({ action: 'update', password: P, id, fields: { round: 'ראשון לציון מזרח', roundStop: '1' } });
+  const visit = (visitId, at) => app.call({ action: 'visit', password: P,
+    id, visitId, at, outcome: 'talked', follow: 'three' });
+  visit('Vabcdef1', '2026-11-01 10:00');
+  visit('Vabcdef2', '2026-11-02 10:00');
+  assert.strictEqual(app.call({ action: 'list', password: P }).contacts[0].roundDone, '2026-11-01');
+});
+
+test('סבב מכירות: מיזוג מעביר את הסבב רק לכרטיס שאינו בסבב', () => {
+  const R1 = { round: 'ראשון לציון מזרח', roundStop: '3', roundDone: '2026-11-01' };
+  let s = mergeSetup();
+  s.app.call({ action: 'update', password: P, id: s.fresh, fields: R1 });
+  s.app.call({ action: 'merge', password: P, from: s.fresh, to: s.existing });
+  let c = s.app.call({ action: 'list', password: P }).contacts[0];
+  assert.deepStrictEqual([c.round, c.roundStop, c.roundDone], ['ראשון לציון מזרח', '3', '2026-11-01']);
+  s = mergeSetup();
+  s.app.call({ action: 'update', password: P, id: s.existing, fields: { round: 'יהוד', roundStop: '9' } });
+  s.app.call({ action: 'update', password: P, id: s.fresh, fields: R1 });
+  s.app.call({ action: 'merge', password: P, from: s.fresh, to: s.existing });
+  c = s.app.call({ action: 'list', password: P }).contacts[0];
+  assert.deepStrictEqual([c.round, c.roundStop, c.roundDone], ['יהוד', '9', '']);
+});
+
+test('סבב מכירות: עסק שעוד לא ביקרו בו לא נכנס לסיכום הבוקר; אחרי ביקור או עם תאריך — כן', () => {
+  const now = { date: '2026-11-22', stamp: '2026-11-22 07:31' };
+  const mk = (o) => Object.assign({ id: 'R', name: '', business: 'לנפלסט', phone: '', stage: 'חדש', followUp: '',
+    created: '2026-11-20 09:00', orders: '0', lastOrder: '', round: 'ראשון', roundStop: '1', roundDone: '' }, o);
+  const d = (o) => gs.digestFor_({ contacts: [mk(o)], activities: [], tasks: [] }, now);
+  assert.strictEqual(d({}), null);
+  assert.ok(d({ roundDone: '2026-11-21' }));
+  assert.ok(d({ followUp: '2026-11-22' }));
+  assert.ok(d({ round: '' }));
 });
 
 const UO = (at, orderId, items) => ({ at, orderId, items });

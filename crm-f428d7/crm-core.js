@@ -8,6 +8,7 @@
     var FILTERS = [
         { key: 'todo', label: 'לטיפול' },
         { key: 'tasks', label: 'משימות' },
+        { key: 'round', label: 'סבב מכירות' },
         { key: 'late', label: 'לא הזמינו' },
         { key: 'חדש', label: 'חדש' },
         { key: 'חזרתי', label: 'חזרתי' },
@@ -17,7 +18,7 @@
         { key: 'all', label: 'הכל' }
     ];
     var MANUAL_SOURCES = ['וואטסאפ', 'טלפון', 'מודעה בפייסבוק', 'הפניה', 'אחר'];
-    var CHANNELS = { call: 'שיחה', whatsapp: 'וואטסאפ', quote: 'הצעת מחיר' };
+    var CHANNELS = { call: 'שיחה', whatsapp: 'וואטסאפ', quote: 'הצעת מחיר', visit: 'ביקור' };
     var OUTCOMES = [
         { key: 'no_answer', label: 'לא ענה', hint: 'לחזור מחר' },
         { key: 'talked', label: 'דיברנו', hint: 'בוחרים מתי לחזור' },
@@ -25,6 +26,17 @@
         { key: 'ordered', label: 'הזמין', hint: 'הופך ללקוח' },
         { key: 'not_relevant', label: 'לא רלוונטי', hint: 'נסגר' }
     ];
+    // אחרי ביקור בסבב מכירות: בלי "לא ענה", ועם ניסוח של ביקור (כמו בדף הסוכן)
+    var VISIT_OUTCOMES = [
+        { key: 'talked', label: 'דיברנו', hint: 'בוחרים מתי לחזור' },
+        { key: 'quote_sent', label: 'השארתי הצעת מחיר', hint: 'לחזור בעוד 3 ימים' },
+        { key: 'ordered', label: 'הזמין', hint: 'הופך ללקוח' },
+        { key: 'not_relevant', label: 'לא רלוונטי', hint: 'נסגר' }
+    ];
+    // כמה תחנות בקישור אחד לגוגל מפות: בדפדפן של טלפון יש תמיכה בשלוש נקודות ביניים
+    // ויעד, והיציאה היא תמיד מהמיקום הנוכחי
+    var WALK_STOPS = 4;
+    var DEFAULT_ROUND = 'סבב מכירות';
     var FOLLOW_DAYS = { tomorrow: 1, three: 3, week: 7 };
 
     // ---------- תאריכים (מחרוזות YYYY-MM-DD בזמן מקומי) ----------
@@ -96,12 +108,67 @@
 
     // ---------- רשימה ----------
 
+    // ---------- סבב מכירות (אפיון 2026-12-11) ----------
+
+    // עסק בסבב שעוד לא ביקרו בו — לא פנייה חדשה (כמו waitsForRound_ בסקריפט)
+    function waitsForRound(c) { return !!c.round && !c.roundDone && c.stage === 'חדש' && !c.followUp; }
+    function stopOf(c) { return Number(c.roundStop) || 9999; }
+    function sortRound(list) {
+        return list.slice().sort(function (a, b) {
+            return cmp(a.round, b.round) || stopOf(a) - stopOf(b) || cmp(displayName(a), displayName(b));
+        });
+    }
+    // [{ name, items, done }] — סבב אחרי סבב, והתחנות לפי סדר ההליכה
+    function roundGroups(list) {
+        var groups = [];
+        sortRound(list.filter(function (c) { return !!c.round; })).forEach(function (c) {
+            var g = groups[groups.length - 1];
+            if (!g || g.name !== c.round) groups.push(g = { name: c.round, items: [], done: 0 });
+            g.items.push(c);
+            if (c.roundDone) g.done++;
+        });
+        return groups;
+    }
+    function walkTarget(c) { return c.address || displayName(c); }
+    // מסלול הליכה בגוגל מפות מהמיקום הנוכחי, דרך התחנות הבאות שעוד לא ביקרו בהן
+    function walkLink(contacts) {
+        // שני עסקים באותו בניין — נקודה אחת במפה
+        var stops = contacts.slice(0, WALK_STOPS).map(walkTarget)
+            .filter(function (x, i, all) { return i === 0 || x !== all[i - 1]; });
+        if (!stops.length) return '';
+        var url = 'https://www.google.com/maps/dir/?api=1&travelmode=walking&destination=' +
+            encodeURIComponent(stops[stops.length - 1]);
+        if (stops.length > 1) url += '&waypoints=' + encodeURIComponent(stops.slice(0, -1).join('|'));
+        return url;
+    }
+    function nextStops(group) {
+        return group.items.filter(function (c) { return !c.roundDone; }).slice(0, WALK_STOPS);
+    }
+    // הסבב שעסק חדש נכנס אליו: זה שיש בו הכי הרבה תחנות פתוחות, ואם אין — כל סבב שקיים
+    function defaultRound(contacts) {
+        var best = null;
+        roundGroups(contacts).forEach(function (g) {
+            var open = g.items.length - g.done;
+            if (!best || open > best.open) best = { name: g.name, open: open };
+        });
+        return best ? best.name : DEFAULT_ROUND;
+    }
+    function nextRoundStop(contacts, name) {
+        return String(1 + contacts.reduce(function (m, c) {
+            return c.round === name ? Math.max(m, Number(c.roundStop) || 0) : m;
+        }, 0));
+    }
+    function roundLine(c) {
+        return ['סבב מכירות: ' + c.round, c.roundStop ? 'תחנה ' + c.roundStop : '',
+            c.roundDone ? 'ביקרתי ' + formatDate(c.roundDone) : 'עוד לא ביקרתי'].filter(Boolean).join(' · ');
+    }
+
     // תאריך חזרה שהגיע, או "חדש" בלי תאריך — חוץ מ"לא רלוונטי". ליד חדש עם
     // תאריך עתידי מחכה לתאריך שלו.
     function isTodo(c, today) {
         if (c.stage === 'לא רלוונטי') return false;
         if (c.followUp) return c.followUp <= today;
-        return c.stage === 'חדש';
+        return c.stage === 'חדש' && !waitsForRound(c);
     }
     function isOverdue(c, today) { return !!c.followUp && c.followUp < today && c.stage !== 'לא רלוונטי'; }
     function todoGroup(c, today) {
@@ -125,6 +192,7 @@
     // "לטיפול": חדשים (החדש למעלה), באיחור (הישן למעלה), של היום. "לא הזמינו": המאחר ביותר
     // למעלה. אחרים: פעולה אחרונה
     function sortContacts(list, filter, today) {
+        if (filter === 'round') return sortRound(list);
         return list.slice().sort(function (a, b) {
             if (filter === 'late') return (Number(b.lateBy) || 0) - (Number(a.lateBy) || 0);
             if (filter === 'todo') {
@@ -142,6 +210,7 @@
             if (filter === 'todo') return isTodo(c, today);
             if (filter === 'late') return !!c.isLate;
             if (filter === 'tasks') return false;
+            if (filter === 'round') return !!c.round;
             if (filter === 'all') return true;
             return c.stage === filter;
         });
@@ -150,12 +219,13 @@
     // "לטיפול" סופר אנשי קשר ומשימות שהגיע זמנן
     function counts(contacts, today, tasks) {
         var open = tasks || [];
-        var r = { todo: dueTasks(open, today).length, all: contacts.length, tasks: open.length, late: 0 };
+        var r = { todo: dueTasks(open, today).length, all: contacts.length, tasks: open.length, late: 0, round: 0 };
         STAGES.forEach(function (s) { r[s] = 0; });
         contacts.forEach(function (c) {
             if (r[c.stage] != null) r[c.stage]++;
             if (isTodo(c, today)) r.todo++;
             if (c.isLate) r.late++;
+            if (c.round && !c.roundDone) r.round++;
         });
         return r;
     }
@@ -198,6 +268,7 @@
     // ---------- חלון התוצאה ----------
 
     function outcomesFor(channel) {
+        if (channel === 'visit') return VISIT_OUTCOMES.slice();
         if (channel !== 'quote') return OUTCOMES.slice();
         var first = OUTCOMES.filter(function (o) { return o.key === 'quote_sent'; });
         return first.concat(OUTCOMES.filter(function (o) { return o.key !== 'quote_sent'; }));
@@ -205,7 +276,7 @@
     function applyOutcome(c, key, channel, today, follow, note, recordOrder) {
         var fields = {};
         var label = '';
-        OUTCOMES.forEach(function (o) { if (o.key === key) label = o.label; });
+        outcomesFor(channel).forEach(function (o) { if (o.key === key) label = o.label; });
         if (key === 'no_answer') {
             if (c.stage === 'חדש') fields.stage = 'חזרתי';
             fields.followUp = addDays(today, 1, true);
@@ -601,6 +672,8 @@
         orderAmount: orderAmount, spendStats: spendStats, formatShekel: formatShekel, spendLine: spendLine,
         categoryStats: categoryStats, monthLabel: monthLabel, prevMonthOf: prevMonthOf,
         reportMonths: reportMonths, defaultReportMonth: defaultReportMonth, reportDiff: reportDiff,
+        waitsForRound: waitsForRound, roundGroups: roundGroups, nextStops: nextStops, walkLink: walkLink,
+        defaultRound: defaultRound, nextRoundStop: nextRoundStop, roundLine: roundLine,
         DEFAULT_PAYMENT_TERMS: DEFAULT_PAYMENT_TERMS, paymentTermsLine: paymentTermsLine
     };
     if (typeof module !== 'undefined' && module.exports) module.exports = CrmCore;

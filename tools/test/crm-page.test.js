@@ -25,6 +25,62 @@ test('טלפון: אותם כללים כמו בסקריפט', () => {
   assert.strictEqual(C.formatPhone('035551234'), '03-5551234');
 });
 
+// ---------- סבב מכירות (אפיון 2026-12-11) ----------
+
+const RD = (n, o) => mk(Object.assign({ id: 'R' + n, business: 'עסק ' + n, address: 'שמוטקין ' + n + ', ראשון לציון',
+  round: 'ראשון לציון מזרח', roundStop: String(n) }, o));
+
+test('סבב: התחנות לפי מספר (לא לפי אלפבית), ומונה הביקורים; עסק בלי סבב לא נכנס', () => {
+  const list = [RD(10), RD(2), RD(1, { roundDone: TODAY }), mk({ id: 'x' })];
+  const g = C.roundGroups(list);
+  assert.strictEqual(g.length, 1);
+  assert.deepStrictEqual(g[0].items.map(c => c.id), ['R1', 'R2', 'R10']);
+  assert.strictEqual(g[0].done, 1);
+  assert.deepStrictEqual(C.filterContacts(list, 'round', '', TODAY).map(c => c.id), ['R1', 'R2', 'R10']);
+  assert.deepStrictEqual(C.filterContacts(list, 'round', 'עסק 2', TODAY).map(c => c.id), ['R2']);
+  assert.strictEqual(C.counts(list, TODAY).round, 2);
+});
+
+test('סבב: עסק שעוד לא ביקרו בו לא ב"לטיפול"; אחרי ביקור, או עם תאריך שהגיע — כן', () => {
+  assert.strictEqual(C.isTodo(RD(1), TODAY), false);
+  assert.strictEqual(C.isTodo(RD(1, { roundDone: TODAY }), TODAY), true);
+  assert.strictEqual(C.isTodo(RD(1, { followUp: TODAY }), TODAY), true);
+  assert.strictEqual(C.isTodo(RD(1, { stage: 'לקוח' }), TODAY), false);
+});
+
+test('סבב: מסלול הליכה — ארבע התחנות הבאות שלא ביקרו בהן, לפי הסדר', () => {
+  const g = C.roundGroups([1, 2, 3, 4, 5, 6].map(n => RD(n, n === 2 ? { roundDone: TODAY } : {})))[0];
+  const next = C.nextStops(g);
+  assert.deepStrictEqual(next.map(c => c.id), ['R1', 'R3', 'R4', 'R5']);
+  const u = new URL(C.walkLink(next));
+  assert.strictEqual(u.searchParams.get('travelmode'), 'walking');
+  assert.strictEqual(u.searchParams.get('destination'), 'שמוטקין 5, ראשון לציון');
+  assert.strictEqual(u.searchParams.get('waypoints'), 'שמוטקין 1, ראשון לציון|שמוטקין 3, ראשון לציון|שמוטקין 4, ראשון לציון');
+  assert.strictEqual(u.searchParams.get('origin'), null);
+  assert.strictEqual(new URL(C.walkLink([RD(7)])).searchParams.get('waypoints'), null);
+  assert.strictEqual(C.walkLink([]), '');
+  const same = new URL(C.walkLink([RD(1), RD(2, { address: RD(1).address }), RD(3)]));
+  assert.strictEqual(same.searchParams.get('waypoints'), 'שמוטקין 1, ראשון לציון', 'אותו בניין — נקודה אחת');
+  assert.strictEqual(new URL(C.walkLink([RD(7, { address: '' })])).searchParams.get('destination'), 'עסק 7');
+});
+
+test('סבב: עסק חדש נכנס לסבב הפתוח, בסוף המסלול', () => {
+  const list = [RD(1, { roundDone: TODAY }), RD(2), mk({ round: 'יהוד', roundStop: '5', roundDone: TODAY })];
+  assert.strictEqual(C.defaultRound(list), 'ראשון לציון מזרח');
+  assert.strictEqual(C.nextRoundStop(list, 'ראשון לציון מזרח'), '3');
+  assert.strictEqual(C.defaultRound([]), 'סבב מכירות');
+  assert.strictEqual(C.nextRoundStop([], 'סבב מכירות'), '1');
+});
+
+test('סבב: תוצאות הביקור — בלי "לא ענה", והרישום הוא ביקור', () => {
+  assert.deepStrictEqual(C.outcomesFor('visit').map(o => o.key), ['talked', 'quote_sent', 'ordered', 'not_relevant']);
+  const q = C.applyOutcome(RD(1), 'quote_sent', 'visit', TODAY, null, 'השארתי דוגמה');
+  assert.deepStrictEqual(q.activity, { type: 'ביקור', text: 'השארתי הצעת מחיר — השארתי דוגמה' });
+  assert.strictEqual(q.fields.stage, 'נשלחה הצעה');
+  assert.strictEqual(C.applyOutcome(RD(1), 'quote_sent', 'call', TODAY).activity.text, 'שלחתי הצעת מחיר');
+  assert.strictEqual(C.applyOutcome(RD(1), 'ordered', 'visit', TODAY).activity.text, 'דרך ביקור');
+});
+
 test('תאריכים: קיצור שיוצא בשבת עובר לראשון; תאריך רגיל לא זז', () => {
   assert.strictEqual(C.addDays('2026-11-05', 1, true), '2026-11-06');
   assert.strictEqual(C.addDays('2026-11-05', 2, true), '2026-11-08');
@@ -185,7 +241,7 @@ test('לא הזמינו: סינון וסדר לפי האיחור; מונים ע�
   assert.strictEqual(n.tasks, 2);
   assert.strictEqual(n.todo, 1);
   assert.strictEqual(C.filterContacts(list, 'tasks', '', TODAY).length, 0);
-  assert.strictEqual(C.FILTERS.map(f => f.key).slice(0, 3).join(','), 'todo,tasks,late');
+  assert.strictEqual(C.FILTERS.map(f => f.key).slice(0, 4).join(','), 'todo,tasks,round,late');
 });
 
 test('משימות: סדר, תוויות, משימות של איש קשר, ולידציה וחיפוש', () => {

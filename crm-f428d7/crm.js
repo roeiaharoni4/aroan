@@ -19,6 +19,7 @@
         quote: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8"/><path d="M16 17H8"/></svg>',
         check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-11"/></svg>'
     };
+    ICONS.walk = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>';
     const ACTION_LABELS = { call: 'התקשר', whatsapp: 'וואטסאפ', quote: 'הצעת מחיר' };
     const ERRORS = {
         network: 'אין חיבור — לא נשמר.',
@@ -38,7 +39,8 @@
         'bad source': 'מקור המחיר לא תקין.',
         'no prices': 'אין מחירים לשמירה.',
         'bad status': 'השלב לא תקין.',
-        'no orders': 'לא נבחרו הזמנות.'
+        'no orders': 'לא נבחרו הזמנות.',
+        'bad round': 'מספר התחנה בסבב לא תקין.'
     };
     // קובץ קליטה לריווחית (סבב 88): js/rivhit-core.js, ומק"טי הפריטים מ-products.csv
     const R = window.RivhitCore;
@@ -206,11 +208,16 @@
         const list = C.filterContacts(S.contacts, S.filter, S.query, S.today);
         const ul = $('crm-list');
         ul.textContent = '';
-        list.forEach(c => ul.appendChild(rowFor(c)));
+        const round = S.filter === 'round';
+        $('crm-round').hidden = !round || !list.length;
+        ul.hidden = round;
+        if (round) renderRound(list);
+        else list.forEach(c => ul.appendChild(rowFor(c)));
         $('crm-contacts-head').hidden = !(tasks.length && list.length);
         const empty = $('crm-empty');
         empty.textContent = S.query.trim() ? 'לא נמצאו תוצאות לחיפוש.'
-            : S.filter === 'tasks' ? 'אין משימות פתוחות.' : 'אין כאן אף אחד כרגע.';
+            : S.filter === 'tasks' ? 'אין משימות פתוחות.'
+            : S.filter === 'round' ? 'אין עסקים בסבב. מוסיפים עסק מהכרטיס שלו.' : 'אין כאן אף אחד כרגע.';
         empty.hidden = list.length > 0 || tasks.length > 0;
     }
 
@@ -237,6 +244,84 @@
         li.appendChild(main);
         li.appendChild(actions(c, true));
         return li;
+    }
+
+    // ---------- סבב מכירות (אפיון 2026-12-11) ----------
+
+    // התחנות לפי סדר ההליכה, סימון לכל עסק, ומסלול הליכה בגוגל מפות לתחנות הבאות
+    function renderRound(list) {
+        const host = $('crm-round');
+        host.textContent = '';
+        C.roundGroups(list).forEach(g => {
+            const sec = el('section', 'crm-round-group');
+            sec.appendChild(el('h2', 'crm-section', g.name + ' · ביקרתי ב-' + g.done + ' מתוך ' + g.items.length));
+            const next = C.nextStops(g);
+            if (next.length) {
+                const go = el('a', 'crm-btn crm-btn-primary crm-round-go',
+                    next.length === 1 ? 'מסלול הליכה לתחנה הבאה' : 'מסלול הליכה ל-' + next.length + ' התחנות הבאות');
+                go.href = C.walkLink(next);
+                go.target = '_blank';
+                go.rel = 'noopener';
+                sec.appendChild(go);
+            }
+            const ul = el('ul', 'crm-list');
+            g.items.forEach(c => ul.appendChild(roundRow(c)));
+            sec.appendChild(ul);
+            host.appendChild(sec);
+        });
+    }
+
+    function roundRow(c) {
+        const name = C.displayName(c);
+        const done = !!c.roundDone;
+        const li = el('li', 'crm-row crm-round-row' + (done ? ' is-done' : ''));
+        const check = el('button', 'crm-check' + (done ? ' is-on' : ''));
+        check.type = 'button';
+        check.setAttribute('aria-pressed', String(done));
+        check.setAttribute('aria-label', 'ביקרתי: ' + name);
+        check.innerHTML = ICONS.check;
+        check.addEventListener('click', () => {
+            if (offline()) { toast(ERRORS.network); return; }
+            if (done) save(c, { roundDone: '' });
+            else openOutcome(c.id, 'visit');
+        });
+        li.appendChild(check);
+        const main = el('button', 'crm-row-main');
+        main.type = 'button';
+        const top = el('span', 'crm-row-top');
+        top.appendChild(el('span', 'crm-row-title', (c.roundStop ? c.roundStop + '. ' : '') + name));
+        if (c.stage !== 'חדש') top.appendChild(badge(c.stage));
+        main.appendChild(top);
+        if (c.address) main.appendChild(el('span', 'crm-row-sub', c.address));
+        const due = [done ? 'ביקרתי ' + C.formatDate(c.roundDone) : '', C.followUpLabel(c, S.today)].filter(Boolean).join(' · ');
+        if (due) main.appendChild(el('span', 'crm-row-due' + (C.isOverdue(c, S.today) ? ' is-late' : ''), due));
+        main.addEventListener('click', () => openCard(c.id));
+        li.appendChild(main);
+        const acts = el('div', 'crm-row-actions');
+        if (c.phone) acts.appendChild(actionLink(c, 'call', 'tel:' + c.phone, true));
+        const nav = el('a', 'crm-act crm-act-icon crm-act-walk');
+        nav.href = C.walkLink([c]);
+        nav.target = '_blank';
+        nav.rel = 'noopener';
+        nav.setAttribute('aria-label', 'הליכה אל ' + name);
+        nav.innerHTML = ICONS.walk;
+        acts.appendChild(nav);
+        li.appendChild(acts);
+        return li;
+    }
+
+    // בכרטיס: מצב העסק בסבב, והוספה או הסרה
+    function roundBlock(c) {
+        const p = el('p', 'crm-card-meta', c.round ? C.roundLine(c) + ' ' : '');
+        const b = el('button', 'crm-link-btn crm-inline-link', c.round ? 'הסרה מהסבב' : 'הוספה לסבב מכירות');
+        b.type = 'button';
+        b.addEventListener('click', () => {
+            if (c.round) { save(c, { round: '', roundStop: '', roundDone: '' }); return; }
+            const name = C.defaultRound(S.contacts);
+            save(c, { round: name, roundStop: C.nextRoundStop(S.contacts, name), roundDone: '' });
+        });
+        p.appendChild(b);
+        return p;
     }
 
     // שיחה, וואטסאפ (רק לנייד) והצעת מחיר. אחרי כל אחד נפתח חלון התוצאה,
@@ -322,6 +407,7 @@
         }
         host.appendChild(rv);
         host.appendChild(el('p', 'crm-card-meta', C.paymentTermsLine(c)));
+        host.appendChild(roundBlock(c));
         const mergeLine = el('p', 'crm-card-meta');
         const mergeBtn = el('button', 'crm-link-btn crm-inline-link', 'קישור ללקוח קיים');
         mergeBtn.type = 'button';
@@ -1217,7 +1303,8 @@
         S.outcome = { id: id, channel: channel };
         const who = c.name || C.displayName(c);
         $('crm-outcome-title').textContent =
-            channel === 'quote' ? 'שלחת הצעת מחיר ל' + who + '?'
+            channel === 'visit' ? 'מה יצא מהביקור ב' + C.displayName(c) + '?'
+                : channel === 'quote' ? 'שלחת הצעת מחיר ל' + who + '?'
                 : channel === 'whatsapp' ? 'מה יצא מההודעה ל' + who + '?'
                     : 'מה יצא מהשיחה עם ' + who + '?';
         const host = $('crm-outcome-options');
@@ -1235,6 +1322,7 @@
         });
         $('crm-outcome-follow').hidden = true;
         $('crm-outcome-note').value = '';
+        $('crm-outcome-skip').textContent = channel === 'visit' ? 'רק לסמן' : 'דלג';
         openOverlay('crm-outcome', 'crm-outcome-title');
     }
 
@@ -1263,7 +1351,7 @@
         closeOverlay('crm-outcome');
         if (!c) return;
         const change = C.applyOutcome(c, key, o.channel, S.today, follow, note);
-        save(c, change.fields, change.activity);
+        saveOutcome(c, o.channel, change);
     }
 
     function showOrderedChoice() {
@@ -1288,7 +1376,23 @@
         closeOverlay('crm-outcome');
         if (!c) return;
         const change = C.applyOutcome(c, 'ordered', o.channel, S.today, null, note, extra);
+        saveOutcome(c, o.channel, change);
+    }
+
+    // ביקור בסבב מכירות מסמן גם את התחנה, באותה שמירה
+    function saveOutcome(c, channel, change) {
+        if (channel === 'visit') change.fields.roundDone = S.today;
         save(c, change.fields, change.activity);
+    }
+
+    // "דלג"; בביקור — "רק לסמן": התחנה מסומנת, והביקור נרשם בלי תוצאה
+    function skipOutcome() {
+        const o = S.outcome;
+        S.outcome = null;
+        const note = $('crm-outcome-note').value.trim();
+        closeOverlay('crm-outcome');
+        const c = o && o.channel === 'visit' ? byId(o.id) : null;
+        if (c) saveOutcome(c, 'visit', { fields: {}, activity: { type: 'ביקור', text: note } });
     }
 
     // ---------- קובץ לריווחית ----------
@@ -1538,6 +1642,7 @@
         const m = /^#c=(.+)$/.exec(hash);
         history.replaceState({ crm: 'list' }, '', location.pathname);
         if (hash === '#orders') { openOrders(); return; }
+        if (hash === '#round') { S.filter = 'round'; renderList(); return; }
         // הקישור מהמייל ומהטלגרם של הדוח החודשי
         const rm = /^#report(?:=(\d{4}-(?:0[1-9]|1[0-2])))?$/.exec(hash);
         if (rm) { openReport(rm[1]); return; }
@@ -1933,7 +2038,7 @@
         $('crm-orders-refresh').addEventListener('click', loadOrders);
         $('crm-orders-clear').addEventListener('click', () => { S.ordersSel.clear(); renderOrders(); });
         $('crm-edit-btn').addEventListener('click', () => { if (S.openId) openForm('edit', S.openId); });
-        $('crm-outcome-skip').addEventListener('click', () => { S.outcome = null; closeOverlay('crm-outcome'); });
+        $('crm-outcome-skip').addEventListener('click', skipOutcome);
         $('crm-form').addEventListener('submit', submitForm);
         $('f-cancel').addEventListener('click', () => closeOverlay('crm-form-wrap'));
         $('f-phone').addEventListener('input', checkDuplicate);

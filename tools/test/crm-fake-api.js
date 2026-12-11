@@ -114,6 +114,15 @@
             { orderId: 'AR-' + day(-20).replace(/-/g, '') + '-400001', receivedAt: at(-20, '10:00'), business: 'מאפיית הכיכר', contact: 'שמעון', totalItems: '3', totalPrice: '', pdf: 'https://drive.google.com/x', status: 'חשבונית הופקה', statusAt: at(-15, '10:00'), channel: 'אתר', contactId: 'C8', duplicate: false }
         ]
     };
+    // סבב מכירות (אפיון 2026-12-11): שש תחנות, הראשונה כבר סומנה
+    ['W Spaces|פיק"א 13', 'פרומקו|פיק"א 13', 'DCS — די.סי.אס מעבדת שירות מורשית|ברשבסקי 10', 'שלגוגו|שמוטקין 8',
+        'בוס-דיימקס|פריימן 20', 'זכוכית פלוס|שמוטקין 20'].forEach((x, i) => {
+        const [business, street] = x.split('|');
+        db.contacts.push({ id: 'R' + (i + 1), name: '', business, phone: '03965000' + (i + 1), email: '',
+            address: street + ', ראשון לציון', stage: i ? 'חדש' : 'חזרתי', followUp: i ? '' : day(3),
+            source: 'סבב מכירות', created: at(-1), lastActivity: at(-1), orders: '0', lastOrder: '',
+            round: 'ראשון לציון מזרח', roundStop: String(i + 1), roundDone: i ? '' : today });
+    });
     const clone = (x) => JSON.parse(JSON.stringify(x));
     const phoneOf = (raw) => window.CrmCore.normalizePhone(raw);
     const stamp = () => window.CrmCore.nowStamp();

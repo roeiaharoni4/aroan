@@ -32,12 +32,14 @@ var ORDERS_SHEET = 'הזמנות';
 // rivhitNo = מספר הלקוח בריווחית; items = פריטי הזמנה מהאתר (JSON מקוצר) לקובץ הקליטה (סבב 88).
 // phones = טלפונים נוספים, מנורמלים ומופרדים ברווח — מכרטיסים שמוזגו לכרטיס הזה (סבב 93).
 // paymentTerms = תנאי התשלום בהצעת המחיר מדף הסוכן; ריק = ברירת המחדל בדף (אפיון 2026-12-02).
+// round = שם סבב המכירות, roundStop = מספר התחנה במסלול ההליכה, roundDone = תאריך הביקור
+// (ריק = עוד לא ביקרו) — אפיון 2026-12-11.
 var CONTACT_HEADERS = ['מזהה', 'שם', 'עסק', 'טלפון', 'אימייל', 'כתובת', 'שלב',
   'לחזור בתאריך', 'מקור', 'נוצר', 'פעולה אחרונה', 'הזמנות', 'הזמנה אחרונה', 'מספר לקוח בריווחית',
-  'טלפונים נוספים', 'תנאי תשלום'];
+  'טלפונים נוספים', 'תנאי תשלום', 'סבב מכירות', 'תחנה בסבב', 'ביקור בסבב'];
 var CONTACT_KEYS = ['id', 'name', 'business', 'phone', 'email', 'address', 'stage',
   'followUp', 'source', 'created', 'lastActivity', 'orders', 'lastOrder', 'rivhitNo', 'phones',
-  'paymentTerms'];
+  'paymentTerms', 'round', 'roundStop', 'roundDone'];
 var PHONES_MAX = 5;
 // המספרים של העסק עצמו (נייד/וואטסאפ, משרד, נוסף). הם לא מזהים לקוח: כשאין לרועי
 // טלפון של לקוח הוא מקליד את שלו, וכך הזמנה של "זארה" נרשמה תחת "קר פרי" (15.11.26).
@@ -46,6 +48,7 @@ var OWN_PHONES = ['0526000158', '036346236', '0506444290'];
 var AGENT_CONTACT_KEYS = ['id', 'name', 'business', 'phone', 'address', 'stage',
   'orders', 'lastOrder', 'rivhitNo', 'phones', 'paymentTerms'];
 var PAYMENT_TERMS_MAX = 100;
+var ROUND_MAX = 60;
 var ACTIVITY_HEADERS = ['מזהה פעולה', 'מזהה איש קשר', 'תאריך', 'סוג', 'פירוט',
   'מספר הזמנה', 'PDF', 'קישור הצעה', 'נוצר ע"י', 'פריטים'];
 var ACTIVITY_KEYS = ['id', 'contactId', 'at', 'type', 'text', 'orderId', 'pdf',
@@ -193,7 +196,8 @@ function blankContact_(at) {
   return {
     id: newId_('C'), name: '', business: '', phone: '', email: '', address: '',
     stage: 'חדש', followUp: '', source: '', created: at, lastActivity: at,
-    orders: '0', lastOrder: '', rivhitNo: '', phones: '', paymentTerms: ''
+    orders: '0', lastOrder: '', rivhitNo: '', phones: '', paymentTerms: '',
+    round: '', roundStop: '', roundDone: ''
   };
 }
 
@@ -1066,6 +1070,8 @@ function handleVisit_(input) {
   var res = visitFields_(c.stage, trim_(input.outcome), at.slice(0, 10), trim_(input.follow), input.followUp);
   if (res.error) return { ok: false, error: res.error };
   Object.keys(res.fields).forEach(function (k) { c[k] = res.fields[k]; });
+  // ביקור שנרשם בדף הסוכן מסמן גם את התחנה בסבב המכירות
+  if (trim_(c.round) && !trim_(c.roundDone)) c.roundDone = at.slice(0, 10);
   var note = trim_(input.note).slice(0, VISIT_NOTE_MAX);
   var a = { id: visitId, contactId: c.id, at: at, type: 'ביקור',
     text: res.label + (note ? ' — ' + note : ''), orderId: '', pdf: '', quoteLink: '',
@@ -1135,6 +1141,17 @@ function applyFields_(model, c, f) {
     next.rivhitNo = rv;
   }
   if ('paymentTerms' in f) next.paymentTerms = trim_(f.paymentTerms).slice(0, PAYMENT_TERMS_MAX);
+  if ('round' in f) next.round = trim_(f.round).slice(0, ROUND_MAX);
+  if ('roundStop' in f) {
+    var stop = trim_(f.roundStop);
+    if (stop && !/^\d{1,3}$/.test(stop)) return { ok: false, error: 'bad round' };
+    next.roundStop = stop;
+  }
+  if ('roundDone' in f) {
+    var visited = trim_(f.roundDone);
+    if (visited && !/^\d{4}-\d{2}-\d{2}$/.test(visited)) return { ok: false, error: 'bad date' };
+    next.roundDone = visited;
+  }
   if ('name' in next || 'business' in next) {
     var name = 'name' in next ? next.name : c.name;
     var business = 'business' in next ? next.business : c.business;
@@ -1250,6 +1267,10 @@ function handleMerge_(fromId, toId) {
   ['name', 'business', 'email', 'address', 'rivhitNo', 'paymentTerms'].forEach(function (k) {
     if (!trim_(to[k]) && trim_(from[k])) to[k] = from[k];
   });
+  // סבב המכירות עובר שלם (שם, תחנה וביקור) — רק לכרטיס שאינו בסבב משלו
+  if (!trim_(to.round) && trim_(from.round)) {
+    ['round', 'roundStop', 'roundDone'].forEach(function (k) { to[k] = from[k]; });
+  }
   var extra = extraPhones_(to);
   [normalizePhone_(from.phone)].concat(extraPhones_(from)).forEach(function (p) {
     if (!p || p === to.phone || extra.indexOf(p) >= 0) return;
@@ -1821,6 +1842,12 @@ function lateDays_(n) {
   return n === 1 ? 'באיחור יום' : 'באיחור ' + n + ' ימים';
 }
 
+// עסק בסבב מכירות שעוד לא ביקרו בו מחכה לביקור: הוא לא פנייה חדשה, ובלי זה סבב של
+// 20 עסקים היה מציף את "לטיפול" ואת סיכום הבוקר (כמו waitsForRound בעמוד)
+function waitsForRound_(c) {
+  return !!trim_(c.round) && !trim_(c.roundDone) && c.stage === 'חדש' && !c.followUp;
+}
+
 // אותו סדר כמו "לטיפול" בעמוד: חדשים, באיחור, של היום
 function todoGroup_(c, today) {
   if (c.stage === 'חדש') return 0;
@@ -1955,6 +1982,7 @@ function digestFor_(model, now, recon, site) {
   var todo = model.contacts
     .filter(function (c) {
       if (c.stage === 'לא רלוונטי') return false;
+      if (waitsForRound_(c)) return false;
       return c.followUp ? c.followUp <= today : c.stage === 'חדש';
     })
     .sort(function (a, b) {

@@ -360,3 +360,15 @@ h2.crm-label, p.crm-label, label.crm-label {
 .crm-table td:first-child { width: 2rem; color: var(--crm-muted); }
 .crm-table .crm-inline-link { padding: 0; font-size: inherit; text-align: start; }
 .crm-report-note { margin-top: 1rem; }
+
+/* --- סבב מכירות --- */
+.crm-round-group .crm-list { margin-bottom: 1.5rem; }
+.crm-round-go { display: flex; align-items: center; justify-content: center; margin: 0.4rem 1rem 0.6rem; text-decoration: none; }
+.crm-round-row { align-items: flex-start; }
+.crm-round-row .crm-row-title, .crm-round-row .crm-row-sub { white-space: normal; overflow-wrap: anywhere; }
+.crm-round-row .crm-row-top { flex-wrap: wrap; }
+.crm-round-row .crm-row-actions { margin-top: 0.3rem; }
+.crm-check.is-on, .crm-check.is-on:hover, .crm-check.is-on:focus-visible {
+    background: var(--crm-primary); border-color: var(--crm-primary); color: var(--crm-on-primary);
+}
+.crm-round-row.is-done .crm-row-title { color: var(--crm-muted); text-decoration: line-through; }
