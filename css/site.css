@@ -1671,3 +1671,13 @@ lead-form:not(:defined) {
         columns: 1;
     }
 }
+
+/* "מדריכים נוספים" בסוף כל מדריך (13.12.26) — מחזיק את הקורא באתר אחרי שסיים לקרוא */
+.guide-related { margin-top: 34px; padding-top: 22px; border-top: 1px solid rgba(0,0,0,0.08); }
+.guide-related h2 { font-size: 1.2rem; margin: 0 0 12px; }
+.guide-related ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.guide-related li a { display: block; height: 100%; padding: 14px 16px; border: 1px solid rgba(0,0,0,0.1); border-radius: 10px; background: var(--white); color: var(--link-color); font-weight: 600; text-decoration: none; }
+.guide-related li a:hover, .guide-related li a:focus-visible { border-color: var(--link-color); text-decoration: underline; }
+.guide-related .guide-related-all { display: inline-block; margin-top: 12px; color: var(--link-color); }
+[data-theme="dark"] .guide-related { border-top-color: rgba(255,255,255,0.12); }
+[data-theme="dark"] .guide-related li a { border-color: rgba(255,255,255,0.15); }
