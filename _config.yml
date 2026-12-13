@@ -34,6 +34,8 @@ exclude:
   # קטלוג הטיפוח (B2C) ועמוד הוועד — הורדו מהאתר ב-14.11.26 לבקשת רועי ("לשים בצד").
   # הקבצים נשארים בריפו; להחזרה — למחוק את השורות האלה, להחזיר CARE_ACTIVE = True
   # ב-server.py ואת הגנרטורים ב-tools/refresh_site.py, ולהריץ את refresh_site.py.
+# (13.12.26) לכתובות /care/ הישנות יש דפי הפניה ל-/catalog/hygiene/ בתיקייה redirects/care
+# (tools/make_care_redirects.py). בהחזרת /care/ — למחוק את התיקייה הזאת.
   - care
   - emp-8c3f5a
   - data/pricelist.csv

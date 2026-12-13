@@ -60,6 +60,11 @@
             color: var(--link-color);
         }
     </style>
+    <script>
+        // /care/ הורד מהאתר (14.11.26). כתובת /care/ שאין לה דף הפניה ב-redirects/care
+        // (tools/make_care_redirects.py) עוברת לקטלוג הטיפוח במקום להישאר ב-404.
+        if (location.pathname.indexOf('/care/') === 0) location.replace('/catalog/hygiene/');
+    </script>
 </head>
 
 <body>

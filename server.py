@@ -1999,21 +1999,9 @@ def _render_catalog_product_html(r, cat, cat_slug, page_url, slugs, related):
     wa_text = quote(f'שלום, אשמח להצעת מחיר עבור: {name} (מק״ט {pid})')
     wa_cta = f'https://wa.me/{CATALOG_WHATSAPP}?text={wa_text}'
 
-    schema = {
-        '@context': 'https://schema.org',
-        '@type': 'Product',
-        'name': name,
-        'sku': pid,
-        'category': cat,
-        'url': page_url,
-        # אין Offer בכוונה — המחירון העסקי לא מפורסם
-        'brand': {'@type': 'Brand', 'name': 'אהרוני שיווק והפצה'},
-        'manufacturer': {'@type': 'Organization', 'name': 'אהרוני שיווק והפצה'},
-    }
-    if desc:
-        schema['description'] = desc
-    if img_abs:
-        schema['image'] = img_abs
+    # בלי סכמת Product (13.12.26): בלי מחיר (Offer) גוגל מסמן אותה כשגיאה
+    # ב-Search Console ("Missing field offers"), והמחירון העסקי לא מפורסם.
+    # הדף נשאר עם BreadcrumbList בלבד.
 
     # מוצר ששייך לדף תת-קטגוריה מקשר אליו בפירורים — כך דפי המוצר מפנים את
     # החיפוש הרחב ("נייר טואלט בסיטונאות") לדף אחד במקום להתחרות בו.
@@ -2087,9 +2075,6 @@ def _render_catalog_product_html(r, cat, cat_slug, page_url, slugs, related):
     <meta property="og:url" content="{escape(page_url)}">
     <meta property="og:image" content="{escape(img_abs or SITE_BASE_URL + '/images/og-image.png')}">
     <link rel="icon" href="/images/logo.png">
-    <script type="application/ld+json">
-{json.dumps(schema, ensure_ascii=False, indent=2)}
-    </script>
     <script type="application/ld+json">
 {json.dumps(breadcrumb, ensure_ascii=False, indent=2)}
     </script>
