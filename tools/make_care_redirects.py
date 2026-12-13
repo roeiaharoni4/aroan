@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""הפניות מדפי /care/ הישנים לקטלוג העסקי (13.12.26).
+"""הפניות מדפי /care/ הישנים ומכתובות ישנות של דפי מוצר (13.12.26).
 
 קטלוג הטיפוח הורד מהאתר ב-14.11.26 (care מוחרג ב-_config.yml), אבל לגוגל
 עדיין יש עשרות כתובות /care/... שמחזירות 404. ב-GitHub Pages אין הפניות 301,
@@ -17,6 +17,7 @@
 import os
 import shutil
 from html import escape
+from urllib.parse import quote
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = 'https://aroam.co.il'
@@ -34,6 +35,35 @@ CATEGORY_TARGETS = {
     'general': '/catalog/hygiene/',
 }
 
+# דפי מוצר בקטלוג שהכתובת שלהם השתנתה (שינוי שם או פיצול לגדלים) או שהמוצר
+# נמחק — נאספו מכל הגרסאות של sitemap.xml ב-git (13.12.26). מוצר שעדיין קיים
+# מופנה לדף החדש שלו; מוצר שנמחק — לדף הקטגוריה או תת-הקטגוריה שלו.
+# מוצר שמשנים לו שם בעתיד — להוסיף כאן ולהריץ שוב.
+OLD_PRODUCT_TARGETS = {
+    'גביע-150250-מל': '/catalog/product/גביע-150-מל-100-יח/',
+    'ג-ל-כביסה-2-5-ליטר-פרסיל': '/catalog/product/גל-כביסה-2-5-ליטר-פרסיל/',
+    'דאודורנט-נשים-rexsona': '/catalog/product/דאודורנט-נשים-Rexona/',
+    'כוסות-אספרסו-4oz-50-יח': '/catalog/product/כוסות-אספרסו-4oz-1000-יח/',
+    'כוסות-נייר-8B-50-יח': '/catalog/product/כוסות-נייר-8B-1000-יח/',
+    'כוסות-נייר-8oz': '/catalog/product/כוסות-נייר-8oz-1000-יח/',
+    'כוסות-פלסטיק-לשתיה-קרה-180-מל': '/catalog/product/כוסות-פלסטיק-לשתיה-קרה-180-מל-3000-יח/',
+    'מבשם-בוטיק-Water-Sky': '/catalog/air-fresheners/',
+    'מבשם-בוטיק-Water': '/catalog/air-fresheners/',
+    'מטליות-לחות-לניקוי-כללי-בדלי': '/catalog/cleaning-accessories/',
+    'מנקה-אסלה-ליטר-סנו': '/catalog/cleaning/toilet-cleaners/',
+    'מתקן-לסבון-ידיים-סנו': '/catalog/product/מתקן-לסבון-ידיים-סנו-לבן/',
+    'מתקן-סבון-ידיים-סנו': '/catalog/product/מתקן-סבון-ידיים-סנו-חלון-שקוף/',
+    'נוזל-כלים-18%-1-5-ל-קלין': '/catalog/cleaning/dish-soap/',
+    'נייר-קרם-במגוון-צבעים': '/catalog/product/נייר-קרפ-במגוון-צבעים/',
+    'פח-שובך-2550-ליטר': '/catalog/product/פח-שובך-25-ליטר/',
+    'צלחות-פלסטיק-גדולות-במיוחד-1-קג': '/catalog/product/צלחות-פלסטיק-גדולות-100-יח/',
+    'קופסת-פלסטיק-11-52-ליטר': '/catalog/product/קופסת-פלסטיק-1-ליטר/',
+    'קערת-חומוס-ליטר-מל': '/catalog/product/קערת-חומוס-1-ליטר/',
+    'רסס-נגב-Dettol': '/catalog/cleaning/',
+    'DOVE-סבון-מוצק-קלאסי-רביעיה-490-גרנה': '/catalog/product/DOVE-סבון-מוצק-קלאסי-רביעייה-490-גר/',
+    'k300': '/catalog/product/קוטל-חרקים-K300-סנו/',
+}
+
 STUB = '''---
 permalink: "{path}"
 sitemap: false
@@ -49,7 +79,7 @@ sitemap: false
 <script>location.replace({target_js});</script>
 </head>
 <body>
-<p>הדף עבר. <a href="{target}">לקטלוג טיפוח והיגיינה</a></p>
+<p>הדף עבר. <a href="{target}">להמשך לדף החדש</a></p>
 </body>
 </html>
 '''
@@ -70,7 +100,35 @@ def target_for(path):
     return DEFAULT_TARGET
 
 
+def write_stub(dest, path, target):
+    os.makedirs(os.path.dirname(dest), exist_ok=True)
+    # permalink מקודד: Jekyll מפענח אותו לשם התיקייה, ו-% בשם (נוזל כלים 18%)
+    # היה נשבר בלי קידוד. יעדים מקודדים כמו בשאר האתר.
+    t = quote(target, safe='/')
+    with open(dest, 'w', encoding='utf-8', newline='\n') as f:
+        f.write(STUB.format(path=quote(path, safe='/'), target=escape(t), abs_url=escape(SITE + t),
+                            target_js='"' + t + '"'))
+
+
+def old_products():
+    out = os.path.join(ROOT, 'redirects', 'catalog-product')
+    if os.path.isdir(out):
+        shutil.rmtree(out)
+    n = 0
+    for slug, target in sorted(OLD_PRODUCT_TARGETS.items()):
+        if os.path.exists(os.path.join(ROOT, 'catalog', 'product', slug, 'index.html')):
+            print(f'דילוג: catalog/product/{slug} קיים שוב')
+            continue
+        tdir = os.path.join(ROOT, target.strip('/'), 'index.html')
+        if not os.path.exists(tdir):
+            raise SystemExit(f'יעד לא קיים: {target} (עבור {slug})')
+        write_stub(os.path.join(out, slug + '.html'), f'/catalog/product/{slug}/', target)
+        n += 1
+    print(f'{n} דפי הפניה ב-redirects/catalog-product')
+
+
 def main():
+    old_products()
     if os.path.isdir(OUT):
         shutil.rmtree(OUT)
     n = 0
@@ -79,10 +137,7 @@ def main():
         rel = path.strip('/')[len('care'):].strip('/') or 'index'
         dest = os.path.join(OUT, rel.replace('/', os.sep) + '.html') if rel != 'index' \
             else os.path.join(OUT, 'index.html')
-        os.makedirs(os.path.dirname(dest), exist_ok=True)
-        with open(dest, 'w', encoding='utf-8', newline='\n') as f:
-            f.write(STUB.format(path=path, target=escape(target), abs_url=escape(SITE + target),
-                                target_js=repr(target).replace("'", '"')))
+        write_stub(dest, path, target)
         n += 1
     print(f'{n} דפי הפניה ב-redirects/care')
 
