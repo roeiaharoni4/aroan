@@ -413,6 +413,15 @@ document.addEventListener("DOMContentLoaded", async () => {
         // הסימן ש-PRODUCTS נטען, סונן ורונדר. js/agent.js מחכה לזה לפני
         // שהוא מחיל מחירי לקוח — window.APP קיים כבר קודם, אבל ריק מנתונים.
         document.dispatchEvent(new CustomEvent('aroam:app-ready'));
+
+        // הזמנות שלא הגיעו לסקריפט (ראו postWithRetry) — בטעינה, כשהלקוח חוזר
+        // מוואטסאפ לדף, וכשהרשת חוזרת
+        flushOrderRetries();
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') flushOrderRetries();
+        });
+        window.addEventListener('pageshow', () => flushOrderRetries());
+        window.addEventListener('online', () => flushOrderRetries());
     }
 
     function applyConfiguration() {
@@ -3242,11 +3251,17 @@ document.addEventListener("DOMContentLoaded", async () => {
             return false;
         }
         let res;
+        const body = JSON.stringify(payload);
         try {
             res = await fetch(target, {
                 method: "POST",
                 headers: { "Content-Type": "text/plain;charset=utf-8" },
-                body: JSON.stringify(payload)
+                body: body,
+                // וואטסאפ נפתח באותה לחיצה, ובטלפון הדפדפן עובר לרקע ועוצר את
+                // הבקשה באמצע (15.12.26: הזמנה שהגיעה בוואטסאפ ולא לגיליון, למייל
+                // ול-CRM). keepalive מעביר אותה לדפדפן עצמו כדי שתושלם גם כשהדף
+                // מושהה. מוגבל ל-64KB — הזמנה גדולה מזה נשלחת בלעדיו.
+                keepalive: new Blob([body]).size < 60000
             });
         } catch (error) {
             console.error("Error sending order data to Webhook:", error);
@@ -3261,6 +3276,64 @@ document.addEventListener("DOMContentLoaded", async () => {
             console.error("Unreadable reply from the order script:", error);
             return false;
         }
+    }
+
+    // רשת ביטחון להזמנה שנשלחה בוואטסאפ: אם הבקשה לסקריפט נכשלה (הדף עבר לרקע
+    // כשוואטסאפ נפתח, קליטה חלשה), ההזמנה נשמרת במכשיר ונשלחת שוב כשהלקוח חוזר
+    // לדף או טוען את האתר מחדש. שליחה כפולה בטוחה: הסקריפט מזהה מספר הזמנה שכבר
+    // בגיליון ומחזיר duplicate בלי שורה ובלי מייל שני (גרסה 18). רק ליעד של
+    // סקריפט ההזמנות — לגיליון הממתינות של הרשת אין הגנה כזאת, ולדף הסוכן יש תור
+    // משלו (js/agent.js).
+    const ORDER_RETRY_KEY = 'aroam_order_retry';
+    function readRetryQueue() {
+        try {
+            const q = JSON.parse(localStorage.getItem(ORDER_RETRY_KEY) || '[]');
+            return Array.isArray(q) ? q.filter(x => x && x.payload && x.payload.orderId) : [];
+        } catch (e) { return []; }
+    }
+    function writeRetryQueue(q) {
+        try {
+            if (q.length) localStorage.setItem(ORDER_RETRY_KEY, JSON.stringify(q));
+            else localStorage.removeItem(ORDER_RETRY_KEY);
+        } catch (e) { }
+    }
+    function queueOrderRetry(payload) {
+        const q = readRetryQueue().filter(x => x.payload.orderId !== payload.orderId);
+        q.push({ payload: payload, at: Date.now() });
+        writeRetryQueue(q.slice(-10));
+    }
+    function dropOrderRetry(orderId) {
+        writeRetryQueue(readRetryQueue().filter(x => x.payload.orderId !== orderId));
+    }
+    let retryRunning = false;
+    async function flushOrderRetries() {
+        // בעמוד הרשת postOrderPayload שולח לגיליון הממתינות — לא שם
+        if (retryRunning || CONFIG.agentMode || CONFIG.webhookUrl || PENDING_APPROVAL) return;
+        const q = readRetryQueue();
+        if (!q.length) return;
+        retryRunning = true;
+        try {
+            for (const entry of q) {
+                // הזמנה ישנה משבוע לא נשלחת — כנראה כבר טופלה בוואטסאפ
+                if (Date.now() - Number(entry.at || 0) > 7 * 24 * 3600 * 1000) {
+                    dropOrderRetry(entry.payload.orderId);
+                    continue;
+                }
+                if (await postOrderPayload(entry.payload)) dropOrderRetry(entry.payload.orderId);
+                else break;
+            }
+        } finally {
+            retryRunning = false;
+        }
+    }
+    // שליחה שמשמשת את מסלולי וואטסאפ: נכשלה ⇒ לתור, הצליחה ⇒ יוצאת מהתור
+    function postWithRetry(payload) {
+        const useQueue = !CONFIG.agentMode && !PENDING_APPROVAL && !CONFIG.webhookUrl;
+        if (useQueue) queueOrderRetry(payload);
+        return postOrderPayload(payload).then(ok => {
+            if (useQueue && ok) dropOrderRetry(payload.orderId);
+            return ok;
+        });
     }
 
     async function sendOrderBackupToGoogleScript(orderId, items, totals, totalItems) {
@@ -3319,7 +3392,11 @@ document.addEventListener("DOMContentLoaded", async () => {
             const n = payload.customer.notes;
             payload.customer.notes = 'בקשת הצעת מחיר (לא הזמנה)' + (n ? ' · ' + n : '');
         }
-        const delivery = postOrderPayload(payload);
+        // וואטסאפ ובקשת הצעת מחיר פותחים את וואטסאפ מיד, והבקשה עלולה להיקטע —
+        // לכן הם עוברים דרך התור. במייל הלקוח מחכה לתשובה ורואה אם נכשלה.
+        const delivery = (method === 'whatsapp' || method === 'quote')
+            ? postWithRetry(payload)
+            : postOrderPayload(payload);
 
         // Conversion Tracking: דיווח שליחת הזמנה ל-GTM ול-GA4
         window.dataLayer = window.dataLayer || [];
