@@ -150,6 +150,7 @@
         }
         info.daysSinceOrder = between(days[days.length - 1], today);
         if (c.stage !== 'לקוח' || (c.followUp && c.followUp > today)) return info;
+        if (ev.length < 2) return info;   // הזמנה אחת — לא "לא הזמינו" (16.12.26)
         const th = info.rhythm ? Math.max(Math.round(info.rhythm * 1.5), info.rhythm + 7) : 45;
         if (info.daysSinceOrder > th) {
             info.isLate = true;

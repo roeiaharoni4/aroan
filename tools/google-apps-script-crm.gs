@@ -92,6 +92,7 @@ var PAGE_ACTIVITY_TYPES = ['שיחה', 'וואטסאפ', 'הצעת מחיר', '�
 // משלושה ימי הזמנה) לקוח מאחר אחרי 45 יום
 var MERGE_DAYS = 3;
 var DEFAULT_LATE_DAYS = 45;
+var MIN_LATE_ORDERS = 2;   // "לא הזמינו" — רק מי שהזמין לפחות פעמיים (16.12.26)
 // הצעת מחיר מדף הסוכן — לחזור אליה אחרי 3 ימים, כמו 'שלחתי הצעת מחיר' בעמוד (אפיון 2026-12-01)
 var QUOTE_FOLLOW_DAYS = 3;
 // "מה הלקוח מזמין בדרך כלל" בדף הסוכן (אפיון 2026-12-02): מוצר שהופיע לפחות ב-2 מתוך
@@ -338,7 +339,9 @@ function applyEvent_(model, ev, now) {
   if (!c.email && trim_(ev.email)) c.email = trim_(ev.email);
   if (trim_(ev.address)) c.address = trim_(ev.address);
 
-  if (ev.type === 'order') {
+  if (ev.type === 'order' && ev.via === 'דף הסוכן') {
+    // רק הזמנה שהסוכן ביצע הופכת ל"לקוח" (16.12.26). הזמנה מהאתר נרשמת כהזמנה,
+    // אבל השלב לא עולה — היא נכנסת ל"לטיפול" כמו פנייה.
     c.stage = 'לקוח';
     c.followUp = '';
   } else if (ev.type === 'quote') {
@@ -347,10 +350,14 @@ function applyEvent_(model, ev, now) {
     if (c.stage !== 'לקוח') c.stage = 'נשלחה הצעה';
     var follow = addDays_(at.slice(0, 10), QUOTE_FOLLOW_DAYS, true);
     if (!c.followUp || c.followUp > follow) c.followUp = follow;
+  } else if (ev.type === 'order' && c.stage === 'לקוח') {
+    // לקוח קיים שהזמין מהאתר — ההזמנה מטופלת במסך ההזמנות, ואין אחרי מה לחזור
+    c.followUp = '';
   } else {
     // שלב לא יורד לבד; רק מי שסומן "לא רלוונטי" נפתח מחדש
     if (c.stage === 'לא רלוונטי') c.stage = 'חדש';
-    // פנייה חדשה מחזירה ל"לטיפול" — אבל תאריך שכבר עבר נשאר (הוא מוקדם יותר)
+    // פנייה חדשה (או הזמנה מהאתר ממי שעוד לא לקוח) מחזירה ל"לטיפול" — אבל תאריך
+    // שכבר עבר נשאר (הוא מוקדם יותר)
     if (!ev.imported && (!c.followUp || c.followUp > now.date)) c.followUp = now.date;
   }
   if (!c.lastActivity || at > c.lastActivity) c.lastActivity = at;
@@ -407,17 +414,19 @@ function rhythmFor_(events) {
   return Math.round(m % 2 ? gaps[(m - 1) / 2] : (gaps[m / 2 - 1] + gaps[m / 2]) / 2);
 }
 
-// days: ימי ההזמנה של איש הקשר. מאחר — רק "לקוח", לא כשנקבע תאריך חזרה עתידי,
-// וכשעבר יותר מהסף: קצב × 1.5 ולפחות קצב + 7, או 45 בלי קצב.
+// days: ימי ההזמנה של איש הקשר. מאחר — רק "לקוח" עם שתי הזמנות לפחות (16.12.26:
+// מי שהזמין פעם אחת לא "הפסיק להזמין"), לא כשנקבע תאריך חזרה עתידי, וכשעבר יותר מהסף: קצב × 1.5 ולפחות קצב + 7, או 45 בלי קצב.
 // lateBy נמדד מהקצב (או מ-45), כמו "מאחר ב-22 ימים" באפיון.
 function lateInfo_(c, days, today) {
   var info = { rhythm: 0, daysSinceOrder: null, lateBy: 0, isLate: false, dueSoon: false };
   if (!days || !days.length) return info;
-  var rhythm = rhythmFor_(orderEvents_(days));
+  var events = orderEvents_(days);
+  var rhythm = rhythmFor_(events);
   var since = daysBetween_(days[days.length - 1], today);
   info.rhythm = rhythm;
   info.daysSinceOrder = since;
   if (c.stage !== 'לקוח' || (c.followUp && c.followUp > today)) return info;
+  if (events.length < MIN_LATE_ORDERS) return info;
   var threshold = rhythm ? Math.max(Math.round(rhythm * 1.5), rhythm + 7) : DEFAULT_LATE_DAYS;
   if (since > threshold) {
     info.isLate = true;
@@ -1299,7 +1308,7 @@ function handleMerge_(fromId, toId) {
     p._dirty = true;
   });
 
-  if (from.stage === 'לקוח' || movedOrders) to.stage = 'לקוח';
+  if (from.stage === 'לקוח') to.stage = 'לקוח';
   if (trim_(from.followUp) && (!trim_(to.followUp) || from.followUp < to.followUp)) to.followUp = from.followUp;
   if (trim_(from.created) && (!trim_(to.created) || from.created < to.created)) to.created = from.created;
   if (trim_(from.lastActivity) > trim_(to.lastActivity)) to.lastActivity = from.lastActivity;

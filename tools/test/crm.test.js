@@ -53,6 +53,8 @@ const ORDER = {
   totalItems: 12, totalPrice: '345.00', pdfUrl: 'https://drive.google.com/file/d/x/view',
   quoteLink: ''
 };
+// הזמנה שהסוכן ביצע — רק היא הופכת ל"לקוח" (16.12.26)
+const AGENT_ORDER = Object.assign({}, ORDER, { via: 'דף הסוכן', orderId: 'SL-20261101-123456' });
 // שורה מגיליון ההזמנות (אחרי orderRowsFromValues_). הטלפון בלי 0 — כך גוגל
 // שיטס שומר מספר שהוקלד בלי מקפים.
 const ROW = {
@@ -146,10 +148,26 @@ test('תאריך חזרה שעבר נשאר; תאריך עתידי מוקדם ל
   assert.strictEqual(m.contacts[0].followUp, '2026-11-02');
 });
 
-test('הזמנה: לקוח, מונה, תאריך חזרה מתאפס, כתובת אחרונה, פעולה עם סכום', () => {
+test('הזמנה מהאתר: נרשמת ונספרת, אבל השלב לא עולה ל"לקוח" — נכנסת ל"לטיפול"', () => {
+  const m = emptyModel();
+  gs.applyEvent_(m, ORDER, NOW);
+  const c = m.contacts[0];
+  assert.strictEqual(c.stage, 'חדש');
+  assert.strictEqual(c.orders, '1');
+  assert.strictEqual(c.followUp, '2026-11-02');
+  // לקוח קיים שהזמין מהאתר — נשאר לקוח ולא חוזר ל"לטיפול"
+  const k = emptyModel();
+  gs.applyEvent_(k, AGENT_ORDER, NOW);
+  gs.applyEvent_(k, Object.assign({}, ORDER, { orderId: 'AR-20261102-1' }), NOW);
+  assert.strictEqual(k.contacts[0].stage, 'לקוח');
+  assert.strictEqual(k.contacts[0].followUp, '');
+  assert.strictEqual(k.contacts[0].orders, '2');
+});
+
+test('הזמנה מהסוכן: לקוח, מונה, תאריך חזרה מתאפס, כתובת אחרונה, פעולה עם סכום', () => {
   const m = emptyModel();
   gs.applyEvent_(m, LEAD, NOW);
-  gs.applyEvent_(m, ORDER, NOW);
+  gs.applyEvent_(m, Object.assign({}, AGENT_ORDER, { orderId: 'AR-20261101-123456' }), NOW);
   const c = m.contacts[0];
   assert.strictEqual(c.stage, 'לקוח');
   assert.strictEqual(c.orders, '1');
@@ -187,7 +205,7 @@ test('הצעת מחיר מדף הסוכן: פעולת הצעה, "נשלחה הצ
 
 test('הצעת מחיר מדף הסוכן ללקוח קיים: נשאר "לקוח", המונה לא זז', () => {
   const m = emptyModel();
-  gs.applyEvent_(m, ORDER, NOW);
+  gs.applyEvent_(m, AGENT_ORDER, NOW);
   gs.applyEvent_(m, AGENT_QUOTE, NOW);
   const c = m.contacts[0];
   assert.strictEqual(c.stage, 'לקוח');
@@ -291,22 +309,26 @@ test('איחור: דוגמאות האפיון — חודשי, בלי קצב, ש�
   const cust = { stage: 'לקוח', followUp: '' };
   assert.deepStrictEqual(gs.lateInfo_(cust, ['2026-08-01', '2026-08-31', '2026-09-30'], '2026-11-21'),
     { rhythm: 30, daysSinceOrder: 52, lateBy: 22, isLate: true, dueSoon: false });
-  assert.deepStrictEqual(gs.lateInfo_(cust, ['2026-09-30'], '2026-11-21'),
+  assert.deepStrictEqual(gs.lateInfo_(cust, ['2026-08-01', '2026-09-30'], '2026-11-21'),
     { rhythm: 0, daysSinceOrder: 52, lateBy: 7, isLate: true, dueSoon: false });
+  // הזמנה אחת — לא "הפסיק להזמין" (16.12.26)
+  assert.strictEqual(gs.lateInfo_(cust, ['2026-09-30'], '2026-11-21').isLate, false);
+  // שתי הזמנות בהפרש של עד 3 ימים הן הזמנה אחת
+  assert.strictEqual(gs.lateInfo_(cust, ['2026-09-28', '2026-09-30'], '2026-11-21').isLate, false);
   assert.deepStrictEqual(gs.lateInfo_(cust, ['2026-09-01', '2026-09-08', '2026-09-15'], '2026-11-06'),
     { rhythm: 7, daysSinceOrder: 52, lateBy: 45, isLate: true, dueSoon: false });
   const bimonthly = gs.lateInfo_(cust, ['2026-05-03', '2026-07-02', '2026-08-31'], '2026-10-22');
   assert.strictEqual(bimonthly.rhythm, 60);
   assert.strictEqual(bimonthly.daysSinceOrder, 52);
   assert.strictEqual(bimonthly.isLate, false);
-  assert.strictEqual(gs.lateInfo_(cust, ['2026-09-30'], '2026-11-14').isLate, false); // 45 בדיוק — עוד לא
+  assert.strictEqual(gs.lateInfo_(cust, ['2026-08-01', '2026-09-30'], '2026-11-14').isLate, false); // 45 בדיוק — עוד לא
 });
 
 test('איחור: לא בלי הזמנות, לא עם תאריך חזרה עתידי, ולא בשלב אחר', () => {
   assert.deepStrictEqual(gs.lateInfo_({ stage: 'לקוח' }, [], '2026-11-21'),
     { rhythm: 0, daysSinceOrder: null, lateBy: 0, isLate: false, dueSoon: false });
   assert.strictEqual(gs.lateInfo_({ stage: 'לקוח', followUp: '2026-11-25' }, ['2026-09-30'], '2026-11-21').isLate, false);
-  assert.strictEqual(gs.lateInfo_({ stage: 'לקוח', followUp: '2026-11-21' }, ['2026-09-30'], '2026-11-21').isLate, true);
+  assert.strictEqual(gs.lateInfo_({ stage: 'לקוח', followUp: '2026-11-21' }, ['2026-08-01', '2026-09-30'], '2026-11-21').isLate, true);
   assert.strictEqual(gs.lateInfo_({ stage: 'חזרתי' }, ['2026-09-30'], '2026-11-21').isLate, false);
   assert.strictEqual(gs.lateInfo_({ stage: 'לא רלוונטי' }, ['2026-09-30'], '2026-11-21').isLate, false);
 });
@@ -416,7 +438,8 @@ test('סיכום הבוקר: ריק — null; משימות, למי לחזור ו
   for (let i = 0; i < 12; i++) {
     contacts.push({ id: 'K' + i, name: '', business: 'לקוח ' + i, phone: '', stage: 'לקוח', followUp: '',
       created: '2026-01-01 06:00' });
-    activities.push({ contactId: 'K' + i, type: 'הזמנה', at: '2026-09-' + (10 + i) + ' 10:00' });
+    activities.push({ contactId: 'K' + i, type: 'הזמנה', at: '2026-07-01 10:00' },
+      { contactId: 'K' + i, type: 'הזמנה', at: '2026-09-' + (10 + i) + ' 10:00' });
   }
   const tasks = [
     { id: 'T1', contactId: 'B', text: 'להתקשר', due: '2026-11-21', time: '14:00', done: '' },
@@ -487,13 +510,13 @@ test('ייבוא: סיכום לפי סיבה ושמות שורות הבדיקה'
   assert.deepStrictEqual(summary.testRows, ['AR-9 — רועי בדיקה']);
 });
 
-test('ייבוא: לקוח בלי תאריך חזרה; בקשה בלבד — חדש בלי תאריך; תאריכים מהגיליון', () => {
+test('ייבוא: הזמנה מהאתר — "חדש" בלי תאריך חזרה; בקשה בלבד — חדש בלי תאריך; תאריכים מהגיליון', () => {
   const m = emptyModel();
   gs.buildImport_(m, [ROW, Object.assign({}, ROW, { orderId: 'HM-2', receivedAt: '2026-11-01 08:00',
     business: 'משרדי אלפא', phone: '0529876543' })], NOW);
   const customer = m.contacts.find(c => c.business === 'מסעדת הגפן');
   const lead = m.contacts.find(c => c.business === 'משרדי אלפא');
-  assert.strictEqual(customer.stage, 'לקוח');
+  assert.strictEqual(customer.stage, 'חדש');
   assert.strictEqual(customer.followUp, '');
   assert.strictEqual(customer.lastOrder, '2026-09-01');
   assert.strictEqual(customer.created, '2026-09-01 09:00');
@@ -613,7 +636,8 @@ test('סיכום הבוקר: "הגיע הזמן להזמין" לפני "לא ה�
   ];
   const activities = ['2026-08-01', '2026-08-31', '2026-09-30']
     .map(d => ({ contactId: 'S', type: 'הזמנה', at: d + ' 10:00' }))
-    .concat([{ contactId: 'L', type: 'הזמנה', at: '2026-07-01 10:00' },
+    .concat([{ contactId: 'L', type: 'הזמנה', at: '2026-05-01 10:00' },
+      { contactId: 'L', type: 'הזמנה', at: '2026-07-01 10:00' },
       { contactId: 'Q', type: 'הצעת מחיר', at: '2026-10-26 11:00' }]);
   const d = gs.digestFor_({ contacts, activities, tasks: [] }, now);
   assert.strictEqual(d.subject, 'CRM — 1 לחזור · 1 הגיע הזמן להזמין · 1 לא הזמינו');
@@ -1051,7 +1075,7 @@ test('API: import אמיתי כותב, ושני ייבואים לא משכפלי
   let list = app.call({ action: 'list', password: P });
   assert.strictEqual(list.contacts.length, 1);
   assert.strictEqual(list.contacts[0].phone, '0501234567');
-  assert.strictEqual(list.contacts[0].stage, 'לקוח');
+  assert.strictEqual(list.contacts[0].stage, 'חדש');
   assert.strictEqual(list.contacts[0].lastOrder, '2026-09-01');
   assert.strictEqual(list.activities[0].pdf, 'https://drive/a');
   app.call({ action: 'import', password: P, dryRun: false });
@@ -1134,8 +1158,8 @@ test('API: list מחזיר קצב ואיחור לכל איש קשר', () => {
   const c = app.call({ action: 'list', password: P }).contacts[0];
   assert.strictEqual(c.rhythm, 0);
   assert.strictEqual(c.daysSinceOrder, 62);
-  assert.strictEqual(c.isLate, true);
-  assert.strictEqual(c.lateBy, 17);
+  // הזמנה אחת מהאתר — לא "לקוח" ולא "לא הזמינו"
+  assert.strictEqual(c.isLate, false);
 });
 
 test('API: משימות — כללית ועל לקוח, ולידציה, list מחזיר רק פתוחות, בפורמט טקסט', () => {
@@ -1582,7 +1606,7 @@ test('מיזוג: כרטיס בלי טלפון ראשי מקבל את הטלפו
 test('מיזוג: שלב "לקוח" ו"לחזור בתאריך" המוקדם מבין השניים', () => {
   const app = loadApp();
   const lead = app.call({ action: 'event', secret: S, event: LEAD }).id;
-  const order = app.call({ action: 'event', secret: S, event: Object.assign({}, ORDER,
+  const order = app.call({ action: 'event', secret: S, event: Object.assign({}, AGENT_ORDER,
     { phone: '0549998888', business: 'מסעדת הגפן — סניף' }) }).id;
   app.call({ action: 'merge', password: P, from: order, to: lead });
   const c = app.call({ action: 'list', password: P }).contacts[0];
@@ -1820,7 +1844,7 @@ test('quote: פעולה בכרטיס, מחירים במקור הצעה, שלב �
 
 test('quote: לקוח נשאר לקוח; לא רלוונטי נפתח מחדש', () => {
   const app = loadApp();
-  const id = app.call({ action: 'event', secret: S, event: ORDER }).id;
+  const id = app.call({ action: 'event', secret: S, event: AGENT_ORDER }).id;
   app.call(Object.assign({ action: 'quote', password: P, id }, QUOTE));
   const stage = (x) => app.call({ action: 'list', password: P }).contacts.find(c => c.id === x).stage;
   assert.strictEqual(stage(id), 'לקוח');
@@ -2070,7 +2094,7 @@ test('quote: לחזור בעוד 3 ימים (שבת ⇒ ראשון), תאריך 
   app.call({ action: 'update', password: P, id: c, fields: { followUp: '2026-11-16' } });
   app.call(Object.assign({ action: 'quote', password: P, id: c }, QUOTE, { quoteId: 'Q-20261115-4823' }));
   assert.strictEqual(one(c).followUp, '2026-11-16');
-  const k = app.call({ action: 'event', secret: S, event: ORDER }).id;
+  const k = app.call({ action: 'event', secret: S, event: AGENT_ORDER }).id;
   app.call(Object.assign({ action: 'quote', password: P, id: k }, QUOTE, { quoteId: 'Q-20261115-4824' }));
   assert.strictEqual(one(k).stage, 'לקוח');
   assert.strictEqual(one(k).followUp, '2026-11-18');
