@@ -689,6 +689,57 @@ function notifyCrm_(event) {
 }
 // ===== CRM-END =====
 
+// ===== AGENT-START =====
+// הזמנה עסקית עוברת גם למערכת הסוכן. הכתובת והמפתח ב-Script Properties: AGENT_URL, AGENT_KEY.
+function agentOrder_(data, codes) {
+  var c = data.customer || {};
+  return {
+    id: String(data.orderId || ''),
+    kind: rivhitDocType_(data) === 6 ? 'quote' : 'order',
+    customer: {
+      business: String(c.business || ''), contact: String(c.contact || ''), phone: String(c.phone || ''),
+      address: String(c.address || ''), notes: String(c.notes || '')
+    },
+    lines: (data.items || []).filter(function (it) { return Number(it.qty) > 0; }).map(function (it) {
+      return {
+        code: codes[String(it.id || '').trim()] || RivhitCore.catalogCode(it.rivhit),
+        name: String(it.name || it.id || ''), qty: Number(it.qty), price: Math.max(0, Number(it.price) || 0)
+      };
+    })
+  };
+}
+
+// '' = נשלחה, או שאין חיבור. אחרת הסיבה, למייל. לעולם לא זורק.
+function notifyAgent_(data) {
+  try {
+    var props = PropertiesService.getScriptProperties();
+    var url = props.getProperty('AGENT_URL');
+    var key = props.getProperty('AGENT_KEY');
+    if (!url || !key) return '';
+    var payload = JSON.stringify(agentOrder_(data, rivhitCodes_()));
+    var why = '';
+    for (var i = 0; i < 2; i++) {
+      try {
+        var res = UrlFetchApp.fetch(url, {
+          method: 'post', contentType: 'application/json', headers: { 'x-site-key': key },
+          muteHttpExceptions: true, payload: payload
+        });
+        var code = res.getResponseCode();
+        if (code === 200) return '';
+        why = 'שגיאה ' + code;
+        if (code < 500) return why; // מפתח, מגבלה או נתונים: ניסיון חוזר לא יעזור
+      } catch (e) {
+        why = 'אין חיבור';
+      }
+    }
+    return why;
+  } catch (e) {
+    Logger.log('agent: ' + e);
+    return 'תקלה בסקריפט';
+  }
+}
+// ===== AGENT-END =====
+
 // ===== RIVHIT-START =====
 // קובצי קליטה לריווחית למייל של הזמנה עסקית (סבב 88).
 // RivhitCore מגיע מהקובץ השני בפרויקט — ריווחית.js, עותק של js/rivhit-core.js מהריפו.
@@ -846,6 +897,7 @@ function doPost(e) {
     // CRM — אחרי שההזמנה כבר בגיליון. כשל כאן לא מפיל אותה.
     var crmEvent = crmEventFor_(data, pdf);
     var crm = notifyCrm_(crmEvent);
+    var agentError = crmEvent ? notifyAgent_(data) : '';
 
     // מייל התראה.
     // suppressEmail נשלח רק מסקריפט "ההזמנות הממתינות" של רשת החנויות, שאוסף
@@ -879,6 +931,7 @@ function doPost(e) {
           ? '\n\nפתח בכרטיס ב-CRM: ' + CRM_PAGE_URL + '#c=' + crm.id + '\n'
           : '\n\n(לא נשמר ב-CRM — "סנכרון מגיליון ההזמנות" בעמוד ה-CRM ישלים אותו)\n';
       }
+      if (agentError) body += '\n\nההזמנה לא הגיעה למערכת הסוכן (' + agentError + '). אפשר להזין אותה שם ביד.\n';
       var qlink = quoteLink_(data);
       if (qlink) {
         body += '\n\nלהפיכת ההזמנה להצעת מחיר (נפתח בדף הסוכן עם המחירים):\n' + qlink + '\n';

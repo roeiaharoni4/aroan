@@ -414,7 +414,8 @@ function loadOrdersApp(opts) {
   opts = opts || {};
   const core = fs.readFileSync(path.join(__dirname, '..', '..', 'js', 'rivhit-core.js'), 'utf8');
   const src = fs.readFileSync(path.join(__dirname, '..', 'google-apps-script-orders.gs'), 'utf8');
-  const sent = { mails: [], fetches: [], rows: [] };
+  const sent = { mails: [], fetches: [], rows: [], agent: [] };
+  const agentCodes = (opts.agentCodes || []).slice();
   const cache = {};
   const env = {
     SpreadsheetApp: { openById() { return {
@@ -438,8 +439,17 @@ function loadOrdersApp(opts) {
       get(k) { return cache[k] == null ? null : cache[k]; },
       put(k, v) { cache[k] = String(v); }
     }; } },
+    PropertiesService: { getScriptProperties() { return {
+      getProperty(k) { return (opts.agentProps || {})[k] || null; }
+    }; } },
     UrlFetchApp: { fetch(url, o) {
       sent.fetches.push(url);
+      if (url.indexOf('agent.example') >= 0) {
+        sent.agent.push({ url, o });
+        const code = agentCodes.length ? agentCodes.shift() : 200;
+        if (code === 'throw') throw new Error('DNS');
+        return { getResponseCode() { return code; }, getContentText() { return '{}'; } };
+      }
       if (url.indexOf('products.csv') >= 0) {
         if (opts.csvDown) return { getResponseCode() { return 500; }, getContentText() { return ''; } };
         return { getResponseCode() { return 200; }, getContentText() { return PRODUCTS_CSV; } };
@@ -459,7 +469,8 @@ function loadOrdersApp(opts) {
   const app = new Function(...names, core + '\n' + src + '\n' +
     "SPREADSHEET_ID = 'X'; CRM_URL = 'https://crm.example/exec'; CRM_SECRET = 's';\n" +
     'return { doPost: doPost, rivhitAttachments_: rivhitAttachments_, rivhitMailText_: rivhitMailText_,' +
-    ' rivhitCodes_: rivhitCodes_, notifyCrm_: notifyCrm_, crmEventFor_: crmEventFor_ };'
+    ' rivhitCodes_: rivhitCodes_, notifyCrm_: notifyCrm_, crmEventFor_: crmEventFor_,' +
+    ' agentOrder_: agentOrder_, notifyAgent_: notifyAgent_ };'
   )(...names.map(n => env[n]));
   app.sent = sent;
   app.cache = cache;
@@ -620,6 +631,86 @@ test('ריווחית: doPost — ה-CRM לא ענה ⇒ 118, והמייל אומ
   const m = app.sent.mails[0];
   assert.strictEqual(decode1255(m.o.attachments[0].bytes).split('\t')[9], '118');
   assert.ok(/ה-CRM לא ענה, ולכן הקובץ על לקוח 118/.test(m.body), m.body);
+});
+
+// ===== מערכת הסוכן (22.12.26) — AGENT_URL ו-AGENT_KEY ב-Script Properties =====
+const AGENT = { AGENT_URL: 'https://agent.example/functions/v1/site-order', AGENT_KEY: 'k-test' };
+
+test('סוכן: בלי Script Properties — אין קריאה ואין שורה במייל', () => {
+  const app = loadOrdersApp();
+  assert.strictEqual(app.post(AR_ORDER).success, true);
+  assert.strictEqual(app.sent.agent.length, 0);
+  assert.ok(!/מערכת הסוכן/.test(app.sent.mails[0].body), app.sent.mails[0].body);
+});
+
+test('סוכן: הזמנה עסקית נשלחת פעם אחת, עם המפתח בכותרת ועם המספר הקטלוגי', () => {
+  const app = loadOrdersApp({ agentProps: AGENT });
+  const sl = Object.assign({}, AR_ORDER, {
+    orderId: 'SL-20261222-111111', showPrices: true,
+    items: AR_ORDER.items.concat([
+      { id: 'RV-1500', name: 'פריט מריווחית', qty: 3, price: -4, rivhit: 'E400M' },
+      { id: 'ניק001', name: 'שורה בלי כמות', qty: 0, price: 5 }
+    ])
+  });
+  assert.strictEqual(app.post(sl).success, true);
+  assert.strictEqual(app.sent.agent.length, 1);
+  const c = app.sent.agent[0];
+  assert.strictEqual(c.url, AGENT.AGENT_URL);
+  assert.strictEqual(c.o.method, 'post');
+  assert.strictEqual(c.o.headers['x-site-key'], 'k-test');
+  const body = JSON.parse(c.o.payload);
+  assert.strictEqual(body.id, 'SL-20261222-111111');
+  assert.strictEqual(body.kind, 'order');
+  assert.strictEqual(body.customer.business, 'מסעדת הגן הירוק בע"מ');
+  assert.strictEqual(body.customer.phone, '054-1234567');
+  assert.deepStrictEqual(body.lines.map(l => [l.code, l.qty, l.price]),
+    [['1415', 1, 200], ['56', 6, 5], ['', 2, 12], ['E400M', 3, 0]]);
+  assert.ok(!/מערכת הסוכן/.test(app.sent.mails[0].body));
+});
+
+test('סוכן: דף הסוכן עם "הצעת מחיר" ⇒ kind quote; הזמנה מהאתר (AR) ⇒ quote, כמו קובץ ריווחית', () => {
+  const app = loadOrdersApp({ agentProps: AGENT });
+  const kind = (o) => app.agentOrder_(o, {}).kind;
+  const sl = Object.assign({}, AR_ORDER, { orderId: 'SL-20261222-1' });
+  assert.strictEqual(kind(sl), 'order');
+  assert.strictEqual(kind(Object.assign({}, sl, { rivhitDocType: 6 })), 'quote');
+  assert.strictEqual(kind(AR_ORDER), 'quote');
+});
+
+test('סוכן: רשת, צרכן ושליחה חוזרת — לא נשלחים', () => {
+  const app = loadOrdersApp({ agentProps: AGENT });
+  app.post(Object.assign({}, AR_ORDER, { orderId: 'RA-20261222-123456' }));
+  app.post(Object.assign({}, CARE, { orderId: 'AR-20261222-777777', showPrices: true }));
+  assert.strictEqual(app.sent.agent.length, 0);
+  app.post(AR_ORDER);
+  app.post(AR_ORDER);
+  assert.strictEqual(app.sent.agent.length, 1, 'הזמנה שכבר בגיליון לא נשלחת שוב');
+});
+
+test('סוכן: 4xx ⇒ בלי ניסיון חוזר, וההזמנה נקלטת והמייל אומר למה', () => {
+  const app = loadOrdersApp({ agentProps: AGENT, agentCodes: [401] });
+  assert.strictEqual(app.post(AR_ORDER).success, true);
+  assert.strictEqual(app.sent.rows.length, 1);
+  assert.strictEqual(app.sent.agent.length, 1);
+  assert.ok(/לא הגיעה למערכת הסוכן \(שגיאה 401\)/.test(app.sent.mails[0].body), app.sent.mails[0].body);
+});
+
+test('סוכן: 5xx או בלי חיבור ⇒ ניסיון שני; הצלחה בשני ⇒ בלי שורה במייל', () => {
+  let app = loadOrdersApp({ agentProps: AGENT, agentCodes: [503, 200] });
+  app.post(AR_ORDER);
+  assert.strictEqual(app.sent.agent.length, 2);
+  assert.ok(!/מערכת הסוכן/.test(app.sent.mails[0].body));
+  app = loadOrdersApp({ agentProps: AGENT, agentCodes: ['throw', 'throw'] });
+  assert.strictEqual(app.post(AR_ORDER).success, true);
+  assert.strictEqual(app.sent.agent.length, 2);
+  assert.ok(/\(אין חיבור\)/.test(app.sent.mails[0].body), app.sent.mails[0].body);
+});
+
+test('סוכן: products.csv לא נטען ⇒ לא זורק; ההזמנה נקלטת', () => {
+  const app = loadOrdersApp({ agentProps: AGENT, csvDown: true });
+  assert.strictEqual(app.post(AR_ORDER).success, true);
+  assert.strictEqual(app.sent.rows.length, 1);
+  assert.ok(/מערכת הסוכן \(תקלה בסקריפט\)/.test(app.sent.mails[0].body), app.sent.mails[0].body);
 });
 
 test('ריווחית: הזמנה מדף הסוכן — סוג המסמך שנבחר; בלי בחירה תקינה ⇒ הזמנה; מהאתר תמיד הצעת מחיר', () => {
