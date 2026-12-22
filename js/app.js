@@ -2202,8 +2202,9 @@ document.addEventListener("DOMContentLoaded", async () => {
                     const again = sharedAgain('whatsapp');
                     if (again === 'ignore') return;
                     if (again) {
-                        window.open(`https://wa.me/972526000158?text=${encodeURIComponent(buildMessage(again))}`, "_blank");
-                        showOrderConfirmation(again, 'whatsapp');
+                        const waAgain = `https://wa.me/972526000158?text=${encodeURIComponent(buildMessage(again))}`;
+                        window.open(waAgain, "_blank");
+                        showOrderConfirmation(again, 'whatsapp', { waUrl: waAgain });
                         return;
                     }
                     const sent = commitOrder('whatsapp');
@@ -2212,10 +2213,11 @@ document.addEventListener("DOMContentLoaded", async () => {
 
                     const text = encodeURIComponent(buildMessage(sent.orderId));
                     const phone = "972526000158";
-                    window.open(`https://wa.me/${phone}?text=${text}`, "_blank");
+                    const waUrl = `https://wa.me/${phone}?text=${text}`;
+                    window.open(waUrl, "_blank");
 
                     // חלון אישור ללקוח
-                    showOrderConfirmation(sent.orderId, 'whatsapp');
+                    showOrderConfirmation(sent.orderId, 'whatsapp', { waUrl });
                 });
             }
 
@@ -2282,16 +2284,18 @@ document.addEventListener("DOMContentLoaded", async () => {
                     const again = sharedAgain('quote');
                     if (again === 'ignore') return;
                     if (again) {
-                        window.open(`https://wa.me/972526000158?text=${encodeURIComponent(buildMessage(again, 'quote'))}`, "_blank");
-                        showOrderConfirmation(again, 'quote');
+                        const waAgain = `https://wa.me/972526000158?text=${encodeURIComponent(buildMessage(again, 'quote'))}`;
+                        window.open(waAgain, "_blank");
+                        showOrderConfirmation(again, 'quote', { waUrl: waAgain });
                         return;
                     }
                     const sent = commitOrder('quote');
                     if (!sent) return;
                     rememberShared('quote', sent.orderId);
                     const text = encodeURIComponent(buildMessage(sent.orderId, 'quote'));
-                    window.open(`https://wa.me/972526000158?text=${text}`, "_blank");
-                    showOrderConfirmation(sent.orderId, 'quote');
+                    const waUrl = `https://wa.me/972526000158?text=${text}`;
+                    window.open(waUrl, "_blank");
+                    showOrderConfirmation(sent.orderId, 'quote', { waUrl });
                 });
             }
         }
@@ -2561,6 +2565,16 @@ document.addEventListener("DOMContentLoaded", async () => {
         } else {
             methodText = 'ההזמנה נפתחה במייל - ודאו שלחצתם על כפתור השליחה בחלון שנפתח.<br>נחזור אליכם בהקדם עם אישור והצעת מחיר.';
         }
+        // אחרי השליחה הסל מתרוקן בכל המסלולים. בוואטסאפ ההזמנה כבר נשלחה
+        // אלינו דרך ה-webhook (עם תור שליחה חוזרת), ועותק נשמר ב"הזמנות אחרונות".
+        // אם חלון הוואטסאפ לא נפתח (חוסם חלונות) — קישור לפתוח אותו שוב.
+        const waUrl = opts && opts.waUrl;
+        if (waUrl) {
+            methodText += '<br><a href="' + waUrl + '" target="_blank" rel="noopener" style="color:#1A4231; text-decoration:underline;">וואטסאפ לא נפתח? לחצו כאן</a>';
+        }
+        if (!isDirect) {
+            methodText += '<br><span style="font-size:0.85rem;">הסל התרוקן. עותק שמור ב"הזמנות אחרונות".</span>';
+        }
         // צרכן: מסמך פרטי העסקה חייב להגיע אליו בכתב עד האספקה (סעיף 14ג(ב))
         if (CONFIG.customerMode === 'b2c') {
             methodText += '<br><br>את פרטי העסקה ותנאי הביטול נשלח אליכם בכתב לפני האספקה. <a href="/cancel/" style="color:#1A4231; text-decoration:underline;">ביטול עסקה</a>';
@@ -2582,9 +2596,9 @@ document.addEventListener("DOMContentLoaded", async () => {
         const close = () => {
             overlay.remove();
             dialogClosed(overlay);
-            // מסלול ישיר: ההזמנה כבר נקלטה — הסל מתרוקן כדי שהביקור הבא
-            // (לקוח אחר אצל הסוכן, או הזמנה חדשה של הסניף) יתחיל נקי
-            if (isDirect) {
+            // הסל מתרוקן אחרי כל שליחה (גם וואטסאפ ובקשת הצעה) — לקוח שחזר
+            // לקטלוג מצא את הסל מלא ולא ידע אם הבקשה עברה
+            {
                 Object.keys(cart).forEach(k => delete cart[k]);
                 renderProducts();
                 updateSummary();
