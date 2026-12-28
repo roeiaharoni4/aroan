@@ -54,12 +54,11 @@ REQUIRED = [
     "רדיוס 1 ק\"מ", "קריית אריה, פתח תקווה", "פארק אפק, ראש העין", "Customize per placement",
     "25–65", "059291906",
 ]
-# Published path -> file on disk. The Page's images live in img/, the ads in final_v2/.
+# Published path -> file on disk. The Page's images live in img/, the ads in web/.
 IMAGES = {f"img/{n}": HERE / "img" / n for n in
           ["post_area.png", "post_checklist.png", "post_order.png", "post_steps.png", "cover.png", "profile.png"]}
-IMAGES.update({f"ads/{a}_{f}.png": HERE / "final_v2" / f"{a}_{f}.png"
-               for a in ["D_numbers", "E_contacts", "F_map", "A_restroom", "B_empty_roll"]
-               for f in ["feed", "story"]})
+# the ads: 1080px JPG copies in web/, made for the page; the files to upload are in ../מודעות מוכנות
+IMAGES.update({f"web/{p.name}": p for p in (HERE / "web").glob("*.jpg")})
 
 fails = []
 

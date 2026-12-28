@@ -98,7 +98,32 @@ static void soap(thread Hit &H,float3 p){
 static float podium(float3 p,float r,float h){ return cyl(p-float3(0,h*.5,0),r,h*.5,.05); }
 constant float3 PD[5]={float3(-2.95,2.0,-1.0),float3(2.95,2.0,-1.0),float3(0,1.25,.1),float3(-2.0,.5,2.0),float3(2.05,.5,2.0)};
 constant float PR[5]={1.75,1.75,1.72,1.3,1.42};
+// variant bit 16 = plain floor for cut-outs: the whole order, or one item (v>>8 = its id). bit 32 = white mask of the items.
+// Every item keeps its own coordinates; only this shift says where it stands.
+enum { TOWEL=1, BIG, ROLL, JUG, SPRAY, CUPS, GLOVES, OFFICE, BAGS, SOAP, CARTON, TUB, PYRAMID };
+constant float3 HOME[14]={float3(0),float3(-2.12,2,-.72),float3(0,1.25,.1),float3(.02,0,2.62),float3(3.55,2,-1.15),float3(2.02,2,-.62),float3(-2.,.5,2.05),float3(-2.,.5,2.1),float3(2.1,.5,2.),float3(2.1,.5,2.05),float3(.02,0,2.85),float3(0),float3(0,1.25,.1),float3(2.05,.5,2.05)};
+constant float3 SPOT[14]={float3(0),float3(-2.95,0,-.9),float3(0,2.72,-1.3),float3(2.95,0,1.75),float3(3.0,0,-.8),float3(4.45,0,-.55),float3(1.05,0,1.65),float3(-1.25,0,1.75),float3(-3.75,0,1.45),float3(-4.95,0,-1.),float3(5.35,0,.45),float3(0,0,-1.3),float3(0),float3(0)};
+static float3 sh(int id,int v){ if(!(v&16)) return float3(0); return ((v>>8)?float3(0):SPOT[id])-HOME[id]; }
+static int owner(int m,int v){ switch(m){ case 2: return TOWEL; case 11: return BIG; case 13: return ROLL; case 5: return JUG; case 7: return SPRAY; case 12: return GLOVES; case 14: return OFFICE; case 23: return TUB; case 25: return SOAP; case 27: return PYRAMID; case 28: return CARTON; } return 0; }
+static Hit plainMap(float3 p,int v){
+  Hit H; H.d=p.y; H.m=0; int so=v>>8;
+  auto on=[&](int i){ return so==i||(so==0&&i<TUB); };
+  if(on(TOWEL)) roll(H,p-sh(TOWEL,v)-float3(-2.12,2.0,-.72),.88,2.05,.2,2);
+  if(on(BIG)) roll(H,p-sh(BIG,v)-float3(0,1.25,.1),1.42,1.95,.24,11);
+  if(on(ROLL)){ float3 q=p-sh(ROLL,v)-float3(.02,.62,2.62); q.xz=rot(.42)*q.xz; q=float3(q.x,q.z+.5,-q.y); roll(H,q,.62,1.02,.23,13); }
+  if(on(JUG)){ float3 j=p-sh(JUG,v)-float3(3.55,2.0,-1.15); j.xz=rot(-.18)*j.xz; jug(H,j); }
+  if(on(SPRAY)){ float3 q=p-sh(SPRAY,v)-float3(2.02,2.0,-.62); q.xz=rot(.2)*q.xz; spray(H,q); }
+  if(on(CUPS)){ float3 q=p-sh(CUPS,v); cup(H,q-float3(-2.58,.5,1.75),5); cup(H,q-float3(-1.42,.5,1.72),2); cup(H,q-float3(-1.98,.5,2.55),0); }
+  if(on(GLOVES)){ float3 g=p-sh(GLOVES,v)-float3(-2.0,.5,2.1); g.xz=rot(.12)*g.xz; glovebox(H,g,12); }
+  if(on(OFFICE)) office(H,p-sh(OFFICE,v)-float3(2.1,.5,2.0));
+  if(on(BAGS)){ float3 t=p-sh(BAGS,v)-float3(2.1,.5,2.05); t.xz=rot(-.62)*t.xz; bagroll(H,t-float3(0,.37,.40),1); bagroll(H,t-float3(.04,.37,-.36),5); bagroll(H,t-float3(-.03,1.0,.02),9); }
+  if(on(SOAP)){ float3 q=p-sh(SOAP,v)-SO; q.xz=rot(-.12)*q.xz; soap(H,q); }
+  if(on(TUB)) tub(H,p-sh(TUB,v)-float3(0,1.25,.1));
+  if(on(PYRAMID)) for(int i=0;i<4;i++) roll(H,p-sh(PYRAMID,v)-TP[i],.44,.80,.13,27);
+  if(on(CARTON)){ float3 q=p-sh(CARTON,v)-float3(0,1.36,0); float d=rbox(q,float3(1.95,1.36,1.25),.03); d+=.006*n3(q*float3(1.5,2.,1.5)); d+=.012*smoothstep(.022,.0,abs(q.z))*step(1.3,q.y); add(H,d*.9,28); }
+  return H; }
 static Hit map(float3 p,int v){
+  if(v&16) return plainMap(p,v);
   Hit H; H.d=p.y; H.m=0; if(v&4){ add(H,hand(float3(p.x,p.y,p.z)/2.6)*2.6,22); return H; } for(int i=0;i<5;i++) add(H,podium(p-float3(PD[i].x,0,PD[i].z),PR[i],PD[i].y),1);
   roll(H,p-float3(-3.62,2.0,-1.15),.88,2.05,.2,10); roll(H,p-float3(-2.12,2.0,-.72),.88,2.05,.2,2);
   if(v&8){ tub(H,p-float3(0,1.25,.1)); float3 q=p-SO; q.xz=rot(-.12)*q.xz; soap(H,q); for(int i=0;i<4;i++) roll(H,p-TP[i],.44,.80,.13,27); }
@@ -116,6 +141,7 @@ static bool march(float3 o,float3 d,int v,float mx,thread float &t,thread int &m
 static float3 sky(float3 o,float3 d,texture2d<float> env,sampler S,int v){
   // the room behind is a picture on a far wall; everything else is a big soft white ceiling
   float3 soft=mix(float3(.78,.84,.78),float3(1.12,1.12,1.06),smoothstep(-.1,.7,d.y))*(.40+.22*smoothstep(.5,-.6,d.x));
+  if(v&16) return soft;
   if(d.z<-.02){ float t=(-26.-o.z)/d.z; float3 q=o+d*t; float2 uv=float2(q.x/52.+.5,1.-(q.y)/30.); float k=smoothstep(1.,.86,abs(uv.x-.5)*2.)*smoothstep(-.02,.1,uv.y)*step(uv.y,1.2);
     float3 c=pow(env.sample(S,clamp(uv,.002,.998),level(0)).rgb,2.2)*((v&2)?.62:1.5); return mix((v&2)?soft*.35:soft,c,k); }
   return soft; }
@@ -128,13 +154,14 @@ kernel void trace(texture2d<float,access::read_write> out[[texture(0)]],texture2
     float2 px=float2(g)+float2(hash(s),hash(s)); float3 o=float3(0,CY,D);
     float3 d=normalize(float3((px.x-u.w*.5)/u.ppu,(u.horizon-px.y)/u.ppu,-D)); float3 thr=1,col=0; bool spec=true;
     for(int b=0;b<5;b++){
-      float t; int m; if(!march(o,d,u.variant,70.,t,m)){ col+=thr*sky(o,d,env,S,u.variant); break; }
-      if(m==0&&b==0){ float fz=smoothstep(-3.,-13.,(o+d*t).z); if(hash(s)<fz){ float3 e=d; e.y=abs(e.y)*.6+.02; col+=thr*sky(o,normalize(e),env,S,u.variant)*.93; break; } }
-      float3 p=o+d*t,n=nrm(p,u.variant); float3 a=.8; float rough=.5,f0=.04; float gloss=1;
+      float t; int m; if(!march(o,d,u.variant,70.,t,m)){ if(u.variant&32) break; col+=thr*sky(o,d,env,S,u.variant); break; }
+      if(u.variant&32){ col=m!=0?float3(9):float3(0); break; }
+      if(m==0&&b==0&&!(u.variant&16)){ float fz=smoothstep(-3.,-13.,(o+d*t).z); if(hash(s)<fz){ float3 e=d; e.y=abs(e.y)*.6+.02; col+=thr*sky(o,normalize(e),env,S,u.variant)*.93; break; } }
+      float3 p=o+d*t,n=nrm(p,u.variant); float3 a=.8; float3 wp=p; p-=sh(owner(m,u.variant),u.variant); float rough=.5,f0=.04; float gloss=1;
       float3 lp; float ang;
       auto label=[&](float4 r,float2 uv,float3 base){ if(uv.x<0||uv.x>1||uv.y<0||uv.y>1) return base; float4 c=lab.sample(S,r.xy+uv*r.zw,level(.4)); return mix(base,pow(c.rgb,2.2),c.a); };
       switch(m){
-        case 0: a=(u.variant&8)?float3(.74,.70,.55):(u.variant&2)?float3(.035,.115,.075):float3(.50,.60,.52); rough=.17; f0=.07; break;
+        case 0: if(u.variant&16){ a=.78; gloss=0; break; } a=(u.variant&8)?float3(.74,.70,.55):(u.variant&2)?float3(.035,.115,.075):float3(.50,.60,.52); rough=.17; f0=.07; break;
         case 1: a=(u.variant&8)?float3(.90,.60,.10):(u.variant&2)?float3(.040,.150,.095):float3(.50,.68,.56); rough=.40; break;
         case 2: case 10: case 11: { float3 c=m==2?float3(-2.12,2.0,-.72):m==10?float3(-3.62,2.0,-1.15):float3(0,1.25,.1); float R=m==11?1.42:.88,Hh=m==11?1.95:2.05; lp=p-c; a=float3(.86,.855,.83); rough=.9; gloss=.25;
           if(abs(n.y)<.6){ ang=atan2(lp.x,lp.z)*R; float2 q=float2(ang,lp.y)*7.5; float2 f=fract(q+float2(step(1.,fmod(floor(q.y)+200.,2.))*.5,0))-.5; float dots=smoothstep(.34,.12,length(f)); a*=1-.045*dots; n=normalize(n+float3(cos(ang/R),0,-sin(ang/R))*f.x*dots*.16+float3(0,1,0)*f.y*dots*.16);
@@ -155,6 +182,8 @@ kernel void trace(texture2d<float,access::read_write> out[[texture(0)]],texture2
         case 26: a=float3(.88,.89,.88); rough=.22; break;
         case 27: { int k=0; float bd=9; for(int i=0;i<4;i++){ float3 q=p-TP[i]; float e=max(length(q.xz)-.44,max(q.y-.8,-q.y)); if(e<bd){bd=e;k=i;} } float3 q=p-TP[k]; a=float3(.87,.865,.84); rough=.9; gloss=.25; float an=atan2(q.x,q.z);
           if(abs(n.y)>.6){ float rr=length(q.xz); float w=sin((rr+.008*sin(an*3.))*190.); a*=.955+.035*w; n=normalize(n+float3(q.x,0,q.z)/max(rr,.01)*w*.1); } else { float2 f=fract(float2(an*.44,q.y)*9.)-.5; a*=1-.05*smoothstep(.34,.1,length(f)); } break; }
+        case 28: { a=float3(.60,.40,.215); rough=.75; gloss=.4; float3 q=p-float3(0,1.36,0); a*=.97+.05*n3(q*float3(3.,40.,3.));
+          if(q.y>1.33){ float k=smoothstep(.30,.27,abs(q.z)); a=mix(a,float3(.70,.52,.32),k); if(abs(q.z)<.012) a*=.75; } else if(q.z>1.2){ float k=smoothstep(.30,.29,abs(q.x))*0.; a=mix(a,float3(.70,.52,.32),k); a=label(float4(0,.875,.5,.125),float2((q.x+2.2)/4.4,1-(q.y-.12)/1.1),a); } break; }
         case 21: a=float3(.93,.40,.02); rough=.25; break;
         case 22: a=float3(.07,.27,.66); rough=.42; break;
         case 9: a=float3(.010,.011,.012); rough=.17; f0=.09; break;
@@ -165,7 +194,7 @@ kernel void trace(texture2d<float,access::read_write> out[[texture(0)]],texture2
         case 18: a=float3(.93,.66,.07); rough=.2; break; case 19: a=float3(.02,.02,.022); rough=.2; break; case 20: a=float3(.75,.77,.78); rough=.2; f0=.3; break;
         case 12: { a=float3(.015,.13,.34); rough=.32; float3 q=p-float3(-2.0,.5,2.1); q.xz=rot(.12)*q.xz; if(q.z>.41) a=label(float4(.5,.875,.25,.125),float2((q.x+1.15)/2.3,1-q.y/1.24),a); break; }
       }
-      if(dot(n,d)>0) n=-n; float fr=(f0+(1-f0)*pow(1-max(0.,-dot(n,d)),5.)*(1-rough*.75))*gloss; float3 q=p+n*.004;
+      p=wp; if(dot(n,d)>0) n=-n; float fr=(f0+(1-f0)*pow(1-max(0.,-dot(n,d)),5.)*(1-rough*.75))*gloss; float3 q=p+n*.004;
       if(hash(s)<fr){ float3 r=reflect(d,n); d=normalize(r+cosdir(r,s)*rough*rough*1.3); if(dot(d,n)<0) d=reflect(d,n); o=q; spec=true; continue; }
       thr*=a; // direct sun through a big window: soft disc
       float3 l=normalize(L+(cosdir(L,s)-L)*.075); float nl=dot(n,l); if(nl>0){ float tt; int mm; if(!march(q,l,u.variant,25.,tt,mm)) col+=thr*nl*float3(2.35,2.16,1.80); }

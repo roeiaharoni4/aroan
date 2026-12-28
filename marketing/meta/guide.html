@@ -1,6 +1,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>מדריך קמפיין הוואטסאפ</title>
+<title>מדריך הפרסום: מה עושים</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="robots" content="noindex, nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -82,10 +82,20 @@ td:first-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .warn { background: var(--warn-bg); color: var(--text); border-radius: 8px; padding: 10px 14px; }
 .warn b { color: var(--warn); }
 .check { list-style: none; padding-inline-start: 0; }
-.check li { display: grid; grid-template-columns: 18px 1fr; gap: 10px; align-items: start; }
-.check li::before { content: ""; width: 14px; height: 14px; margin-top: 6px; border: 2px solid var(--head);
-  border-radius: 3px; }
+.check li { position: relative; padding-inline-start: 28px; }
+.check li::before { content: ""; position: absolute; inset-inline-start: 0; top: 6px; width: 14px; height: 14px;
+  border: 2px solid var(--head); border-radius: 3px; }
+.grp { font-size: 20px; margin-top: 22px; padding-top: 14px; border-top: 2px solid var(--line); color: var(--head); }
+.path { font-size: 14px; color: var(--muted); }
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.card { display: grid; gap: 6px; min-width: 0; }
+.card img { width: 100%; height: auto; display: block; border-radius: 6px; border: 1px solid var(--line); }
+details .copy { margin-top: 8px; }
+summary { cursor: pointer; font-weight: 700; color: var(--head); padding: 8px 0; min-height: 40px; }
+summary:focus-visible, a:focus-visible { outline: 3px solid var(--head); outline-offset: 2px; }
+a { color: var(--head); }
 @media (max-width: 560px) {
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   h1 { font-size: 25px; }
   .step { padding: 16px; }
 }
@@ -97,20 +107,22 @@ td:first-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
 <main class="wrap" dir="rtl" lang="he">
 
 <header class="step" style="background:transparent;border:0;padding:0">
-  <h1>מדריך הקמה: קמפיין וואטסאפ בפייסבוק</h1>
-  <p class="lead">כל השלבים לפי הסדר. ליד כל טקסט שמדביקים יש כפתור העתקה. התמונות לדף נמצאות במחשב בתיקייה <code>marketing/meta/img</code>, והמודעות בתיקייה <code>marketing/meta/final_v2</code>.</p>
+  <h1>מה עושים עכשיו: פרסום בפייסבוק ובגוגל</h1>
+  <p class="lead">כל השלבים לפי הסדר, עם התמונות והטקסטים. ליד כל טקסט שמדביקים יש כפתור העתקה. בסוף הקובץ נמצאות כל תמונות הפרסום הקודמות.</p>
   <div class="table-wrap"><table>
-    <tr><th>ימים</th><th>מה עושים</th></tr>
-    <tr><td><span dir="ltr">1–3</span></td><td>שלב 1 (וואטסאפ ביזנס) ושלב 2 (דף עסקי)</td></tr>
-    <tr><td><span dir="ltr">3–5</span></td><td>שלב 3 (חיבור הוואטסאפ), פרסום 4 הפוסטים, שלב 4 (חשבון מודעות ואימות העסק)</td></tr>
-    <tr><td><span dir="ltr">5–7</span></td><td>שלב 5 (הקמת הקמפיין) ושלב 6 (בדיקה), ואז הפעלה</td></tr>
-    <tr><td><span dir="ltr">7–21</span></td><td>שלב 7: 14 ימי ריצה וספירה שבועית</td></tr>
+    <tr><th>מתי</th><th>מה עושים</th></tr>
+    <tr><td>השבוע</td><td>משלימים את הוואטסאפ ואת דף הפייסבוק (<a href="#whatsapp">שלב 1</a>, <a href="#page">שלב 2</a>), מחברים ביניהם (<a href="#link">שלב 3</a>) ופותחים חשבון מודעות (<a href="#account">שלב 4</a>)</td></tr>
+    <tr><td>עד 2 בינואר</td><td>מקימים את הקמפיין עם שלוש מודעות (<a href="#campaign">שלב 5</a>) ובודקים אותו (<a href="#test">שלב 6</a>)</td></tr>
+    <tr><td><span dir="ltr">3–16</span> בינואר</td><td>הקמפיין רץ 14 ימים, ₪30 ליום, סך הכל ₪420 (<a href="#measure">שלב 7</a>)</td></tr>
+    <tr><td>כל שבוע</td><td>גוגל, בלי תשלום: פוסט אחד ושתי בקשות לביקורת (<a href="#google">שלב 8</a>)</td></tr>
   </table></div>
+  <p class="warn"><b>שתי החלטות שלך לפני שמתחילים:</b> לאשר תקציב של ₪420, ולוודא שיש מי שעונה בוואטסאפ מהר בשעות העבודה. בלי מענה מהיר חבל על הכסף.</p>
 </header>
 
 <section class="step" id="whatsapp">
   <span class="num">שלב 1 · בטלפון</span>
   <h2>WhatsApp Business</h2>
+  <p class="note">האפליקציה כבר מותקנת אצלך. כאן רק לוודא שהפרופיל מלא, ולהוסיף את התשובות המהירות ואת התוויות.</p>
   <ol>
     <li>להוריד את WhatsApp Business מחנות האפליקציות.</li>
     <li>להיכנס עם אותו מספר, 052-6000158. כשהאפליקציה מציעה להעביר את השיחות מהוואטסאפ הרגיל, לאשר.</li>
@@ -143,6 +155,7 @@ td:first-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
 <section class="step" id="page">
   <span class="num">שלב 2 · מחשב או טלפון</span>
   <h2>דף עסקי בפייסבוק</h2>
+  <p class="note">הדף כבר קיים: <a href="https://www.facebook.com/profile.php?id=61592332091875">הדף של אהרוני שיווק והפצה</a>. לוודא שהפרטים והתמונות כמו למטה, ולפרסם את ארבעת הפוסטים אם עוד לא פורסמו.</p>
   <ol>
     <li>מהפרופיל האישי: תפריט ← דפים ← יצירת דף חדש.</li>
     <li>שם הדף: <b>אהרוני שיווק והפצה</b>. קטגוריה: להקליד "סיטונאי" או "Wholesale" ולבחור את הקרובה ביותר.</li>
@@ -223,7 +236,7 @@ https://wa.me/972526000158 · הקטלוג: aroam.co.il</pre></div>
   <p>בקבוצת המודעות ← מיקומים ← להקליד את השם או ללחוץ "הצבת סיכה" (Drop pin) על המקום במפה ← רדיוס 1 ק"מ. אם מטא מתריעה שהקהל קטן מדי, להגדיל ל-2 ק"מ.</p>
   <ol><li>אזור התעשייה אור יהודה</li><li>קריית אריה, פתח תקווה</li><li>רמת החייל, תל אביב</li><li>הבורסה, רמת גן</li><li>פארק אפק, ראש העין</li><li>הרצליה פיתוח</li><li>אזור התעשייה רעננה</li><li>אזור התעשייה חולון</li><li>אזור התעשייה ראשון לציון (מערב)</li><li>אזור התעשייה יבנה</li></ol>
 
-  <h3>תבנית ההודעה (אותה ברכה לחמש המודעות)</h3>
+  <h3>תבנית ההודעה (אותה ברכה לכל המודעות)</h3>
   <p>בהגדרות המודעה ← תבנית הודעה (Message template) ← יצירה. בשדה הברכה (Greeting) מדביקים את הנוסח שלמטה, ובשדה ההודעה המוכנה (Pre-filled message) את ההודעה של אותה מודעה. הברכה מופיעה רק בשיחה שנפתחת מהמודעה.</p>
   <div class="copy"><div class="copy-head"><span class="copy-label">ברכה (Greeting)</span><button type="button" class="copy-btn" id="copy-ad-greeting">העתקה</button></div>
 <pre class="copy-text">שלום, תודה שפניתם לאהרוני שיווק והפצה.
@@ -231,78 +244,86 @@ https://wa.me/972526000158 · הקטלוג: aroam.co.il</pre></div>
 1. שם העסק והעיר
 2. מה אתם מזמינים בדרך כלל — או פשוט צילום של ההזמנה האחרונה</pre></div>
 
-  <h3>חמש המודעות</h3>
-  <p>כל המודעות באותה קבוצת מודעות. הקבצים נמצאים במחשב בתיקייה <code>marketing/meta/final_v2</code>. לכל מודעה מעלים את שתי התמונות ובוחרים "התאמה אישית לפי מיקום" (Customize per placement): <code>_feed</code> לפיד ו-<code>_story</code> לסטורי ולרילס.</p>
-
-  <h3>מודעה 1 · משרד של 20 עובדים בשנה</h3>
-  <p class="warn"><b>לאשר לפני העלייה:</b> המספרים מחושבים מהמדריך באתר (2 גלילים לעובד בחודש, 2–3 מגבות ביום, חבילת נייר לעובד בחודשיים). אם הם לא נשמעים לך נכונים, לא להעלות את המודעה עד שנתקן.</p>
+  <h3>שש המודעות</h3>
+  <p>בכל פעם רצות <b>שלוש</b>, כי ב-₪30 ליום שש מודעות לא יקבלו מספיק חשיפה. הקבצים במחשב בתיקייה <b>מודעות מוכנות</b>, בתוך <code>marketing</code>, לפי המספר והשם. לכל מודעה מעלים את הפיד ואת הסטורי ובוחרים "התאמה אישית לפי מיקום" (Customize per placement): הפיד לפיד, והסטורי לסטורי ולרילס.</p>
+  <h3 class="grp">עולות ראשונות</h3>
+  <h3>מודעה 1 · הישיבה ב-10</h3>
   <div class="imgs">
-    <figure><img src="ads/D_numbers_feed.png" alt="המספרים: 480 גלילים, 12,500 מגבות ו-120 חבילות נייר צילום בשנה, בגודל לפיד" loading="lazy"><figcaption>פיד 4:5 · <code>D_numbers_feed.png</code></figcaption></figure>
-    <figure><img src="ads/D_numbers_story.png" alt="המספרים: 480 גלילים, 12,500 מגבות ו-120 חבילות נייר צילום בשנה, בגודל לסטורי" loading="lazy"><figcaption>סטורי 9:16 · <code>D_numbers_story.png</code></figcaption></figure>
+    <figure><img src="web/img_meta_1_moment_feed.jpg" alt="הישיבה ב-10, פיד" loading="lazy"><figcaption>פיד · "1 הישיבה ב-10 - פיד"</figcaption></figure>
+    <figure><img src="web/img_meta_1_moment_story.jpg" alt="הישיבה ב-10, סטורי" loading="lazy"><figcaption>סטורי · "1 הישיבה ב-10 - סטורי"</figcaption></figure>
   </div>
-  <div class="copy"><div class="copy-head"><span class="copy-label">טקסט ראשי</span><button type="button" class="copy-btn" id="copy-ad-d-text">העתקה</button></div>
-<pre class="copy-text">משרד של 20 עובדים צורך בשנה בערך 480 גלילי נייר טואלט, 12,500 מגבות נייר ו-120 חבילות נייר צילום — ועוד כוסות, חומרי ניקוי ושקיות.
-אצלנו כל זה מגיע בהזמנה אחת, מספק אחד.
-אהרוני שיווק והפצה — מעל 20 שנה ספק לעסקים ומוסדות במרכז. שלחו הודעה ונחזור עם הצעת מחיר.</pre></div>
-  <div class="copy"><div class="copy-head"><span class="copy-label">כותרת מתחת לתמונה</span><button type="button" class="copy-btn" id="copy-ad-d-headline">העתקה</button></div>
-<pre class="copy-text">כמה המשרד שלכם צורך בשנה?</pre></div>
-  <div class="copy"><div class="copy-head"><span class="copy-label">הודעה מוכנה ללקוח</span><button type="button" class="copy-btn" id="copy-ad-d-prefill">העתקה</button></div>
-<pre class="copy-text">שלום, אשמח להצעת מחיר לציוד למשרד.</pre></div>
-
-  <h3>מודעה 2 · 5 ספקים או אחד</h3>
+  <div class="copy"><div class="copy-head"><span class="copy-label">טקסט ראשי</span><button type="button" class="copy-btn" id="copy-n1">העתקה</button></div>
+<pre class="copy-text">הנייר תמיד נגמר ברגע הכי לא נכון.
+נייר, ניקיון, חד פעמי וציוד משרדי מספק אחד, לעסקים מיבנה ועד רעננה.
+שלחו הודעה ונחזור עם הצעת מחיר.</pre></div>
+  <div class="copy"><div class="copy-head"><span class="copy-label">כותרת מתחת לתמונה</span><button type="button" class="copy-btn" id="copy-n2">העתקה</button></div>
+<pre class="copy-text">שלא ייגמר לכם באמצע היום</pre></div>
+  <div class="copy"><div class="copy-head"><span class="copy-label">הודעה מוכנה ללקוח</span><button type="button" class="copy-btn" id="copy-n3">העתקה</button></div>
+<pre class="copy-text">שלום, נגמר לנו הנייר במשרד. אשמח להצעת מחיר.</pre></div>
+  <h3>מודעה 2 · המפעל עובד</h3>
   <div class="imgs">
-    <figure><img src="ads/E_contacts_feed.png" alt="רשימת אנשי קשר: חמישה ספקים מחוקים, ואהרוני שיווק והפצה נשאר, בגודל לפיד" loading="lazy"><figcaption>פיד 4:5 · <code>E_contacts_feed.png</code></figcaption></figure>
-    <figure><img src="ads/E_contacts_story.png" alt="רשימת אנשי קשר: חמישה ספקים מחוקים, ואהרוני שיווק והפצה נשאר, בגודל לסטורי" loading="lazy"><figcaption>סטורי 9:16 · <code>E_contacts_story.png</code></figcaption></figure>
+    <figure><img src="web/img_w_2_plant_feed.jpg" alt="המפעל עובד, פיד" loading="lazy"><figcaption>פיד · "2 המפעל עובד - פיד"</figcaption></figure>
+    <figure><img src="web/img_w_2_plant_story.jpg" alt="המפעל עובד, סטורי" loading="lazy"><figcaption>סטורי · "2 המפעל עובד - סטורי"</figcaption></figure>
   </div>
-  <div class="copy"><div class="copy-head"><span class="copy-label">טקסט ראשי</span><button type="button" class="copy-btn" id="copy-ad-e-text">העתקה</button></div>
-<pre class="copy-text">ספק לנייר, ספק לניקיון, ספק לחד פעמי, ספק לשקיות וספק לציוד משרדי?
-אפשר להזמין את כולם מספק אחד: נייר וטואלט, חומרי ניקוי, חד פעמי, שקיות וציוד משרדי — בהזמנה אחת.
-אהרוני שיווק והפצה, מעל 20 שנה מול עסקים ומוסדות במרכז. שלחו הודעה ונחזור עם הצעת מחיר.</pre></div>
-  <div class="copy"><div class="copy-head"><span class="copy-label">כותרת מתחת לתמונה</span><button type="button" class="copy-btn" id="copy-ad-e-headline">העתקה</button></div>
-<pre class="copy-text">ספק אחד במקום חמישה</pre></div>
-  <div class="copy"><div class="copy-head"><span class="copy-label">הודעה מוכנה ללקוח</span><button type="button" class="copy-btn" id="copy-ad-e-prefill">העתקה</button></div>
-<pre class="copy-text">שלום, אשמח להצעת מחיר לכל הציוד של העסק.</pre></div>
-
-  <h3>מודעה 3 · ממש לידכם</h3>
+  <div class="copy"><div class="copy-head"><span class="copy-label">טקסט ראשי</span><button type="button" class="copy-btn" id="copy-n4">העתקה</button></div>
+<pre class="copy-text">כשנגמר הנייר התעשייתי באמצע משמרת, מישהו עוזב את העבודה והולך לחפש.
+נייר תעשייתי, כפפות, חומרי ניקוי ושקיות אשפה, הכל מספק אחד.
+שלחו לנו מה המפעל צורך בחודש ונחזור עם הצעת מחיר. למפעלים ולבתי מלאכה מיבנה ועד רעננה.</pre></div>
+  <div class="copy"><div class="copy-head"><span class="copy-label">כותרת מתחת לתמונה</span><button type="button" class="copy-btn" id="copy-n5">העתקה</button></div>
+<pre class="copy-text">הציוד השוטף למפעל מספק אחד</pre></div>
+  <div class="copy"><div class="copy-head"><span class="copy-label">הודעה מוכנה ללקוח</span><button type="button" class="copy-btn" id="copy-n6">העתקה</button></div>
+<pre class="copy-text">שלום, אשמח להצעת מחיר לציוד למפעל. מה שאנחנו צורכים בחודש:</pre></div>
+  <h3>מודעה 3 · כל המוסד</h3>
   <div class="imgs">
-    <figure><img src="ads/F_map_feed.png" alt="מפה: מסלולים מאור יהודה לאזורי התעשייה והמשרדים במרכז, בגודל לפיד" loading="lazy"><figcaption>פיד 4:5 · <code>F_map_feed.png</code></figcaption></figure>
-    <figure><img src="ads/F_map_story.png" alt="מפה: מסלולים מאור יהודה לאזורי התעשייה והמשרדים במרכז, בגודל לסטורי" loading="lazy"><figcaption>סטורי 9:16 · <code>F_map_story.png</code></figcaption></figure>
+    <figure><img src="web/img_w_3_school_feed.jpg" alt="כל המוסד, פיד" loading="lazy"><figcaption>פיד · "3 כל המוסד - פיד"</figcaption></figure>
+    <figure><img src="web/img_w_3_school_story.jpg" alt="כל המוסד, סטורי" loading="lazy"><figcaption>סטורי · "3 כל המוסד - סטורי"</figcaption></figure>
   </div>
-  <div class="copy"><div class="copy-head"><span class="copy-label">טקסט ראשי</span><button type="button" class="copy-btn" id="copy-ad-f-text">העתקה</button></div>
-<pre class="copy-text">אנחנו באור יהודה, באמצע גוש דן, ומספקים לעסקים ולמוסדות באזורי התעשייה והמשרדים במרכז — מהרצליה פיתוח ורעננה, דרך רמת החייל, קריית אריה ופארק אפק, ועד חולון, ראשון לציון ויבנה.
-נייר, חומרי ניקוי, חד פעמי, שקיות וציוד משרדי — מספק אחד. שלחו הודעה ונחזור עם הצעת מחיר.</pre></div>
-  <div class="copy"><div class="copy-head"><span class="copy-label">כותרת מתחת לתמונה</span><button type="button" class="copy-btn" id="copy-ad-f-headline">העתקה</button></div>
-<pre class="copy-text">ספק לעסקים — ממש לידכם</pre></div>
-  <div class="copy"><div class="copy-head"><span class="copy-label">הודעה מוכנה ללקוח</span><button type="button" class="copy-btn" id="copy-ad-f-prefill">העתקה</button></div>
-<pre class="copy-text">שלום, אשמח להצעת מחיר. העסק שלנו נמצא ב-</pre></div>
-
-  <h3>מודעה 4 · חדר השירותים של העסק</h3>
+  <div class="copy"><div class="copy-head"><span class="copy-label">טקסט ראשי</span><button type="button" class="copy-btn" id="copy-n7">העתקה</button></div>
+<pre class="copy-text">מאות ידיים ביום, ולכולן צריך סבון ונייר.
+נייר ידיים, נייר טואלט, סבון, מטליות וחומרי ניקוי, בהזמנה אחת ומספק אחד.
+שלחו לנו רשימה ונחזור עם הצעת מחיר. לבתי ספר, לגנים ולרשויות מקומיות, מיבנה ועד רעננה.</pre></div>
+  <div class="copy"><div class="copy-head"><span class="copy-label">כותרת מתחת לתמונה</span><button type="button" class="copy-btn" id="copy-n8">העתקה</button></div>
+<pre class="copy-text">כל הציוד למוסד בהזמנה אחת</pre></div>
+  <div class="copy"><div class="copy-head"><span class="copy-label">הודעה מוכנה ללקוח</span><button type="button" class="copy-btn" id="copy-n9">העתקה</button></div>
+<pre class="copy-text">שלום, אשמח להצעת מחיר לציוד למוסד. מה שאנחנו צריכים:</pre></div>
+  <h3 class="grp">מחכות להחלפה, אחרי שבוע</h3>
+  <h3>מודעה 4 · ספק אחד</h3>
   <div class="imgs">
-    <figure><img src="ads/A_restroom_feed.png" alt="קיר שירותים עם מתקני סנו, ועל הרצפה נייר, סבון ושקיות, בגודל לפיד" loading="lazy"><figcaption>פיד 4:5 · <code>A_restroom_feed.png</code></figcaption></figure>
-    <figure><img src="ads/A_restroom_story.png" alt="קיר שירותים עם מתקני סנו, ועל הרצפה נייר, סבון ושקיות, בגודל לסטורי" loading="lazy"><figcaption>סטורי 9:16 · <code>A_restroom_story.png</code></figcaption></figure>
+    <figure><img src="web/img_meta_2_type_feed.jpg" alt="ספק אחד, פיד" loading="lazy"><figcaption>פיד · "4 ספק אחד - פיד"</figcaption></figure>
+    <figure><img src="web/img_meta_2_type_story.jpg" alt="ספק אחד, סטורי" loading="lazy"><figcaption>סטורי · "4 ספק אחד - סטורי"</figcaption></figure>
   </div>
-  <div class="copy"><div class="copy-head"><span class="copy-label">טקסט ראשי</span><button type="button" class="copy-btn" id="copy-ad-a-text">העתקה</button></div>
-<pre class="copy-text">מתקני נייר וסבון, נייר טואלט ומגבות, סבון ידיים וחומרי ניקוי — כל מה שחדר השירותים של העסק צריך, מספק אחד.
-גם המתקנים, וגם מה שממלא אותם. שלחו הודעה ונחזור עם הצעת מחיר.</pre></div>
-  <div class="copy"><div class="copy-head"><span class="copy-label">כותרת מתחת לתמונה</span><button type="button" class="copy-btn" id="copy-ad-a-headline">העתקה</button></div>
-<pre class="copy-text">כל מה שחדר השירותים צריך</pre></div>
-  <div class="copy"><div class="copy-head"><span class="copy-label">הודעה מוכנה ללקוח</span><button type="button" class="copy-btn" id="copy-ad-a-prefill">העתקה</button></div>
-<pre class="copy-text">שלום, אשמח להצעת מחיר למתקנים ולמוצרים לשירותים.</pre></div>
-
-  <h3>מודעה 5 · נגמר הנייר. שוב.</h3>
-  <p class="warn"><b>לאשר לפני העלייה:</b> "רשימה קבועה לחודש" היא הצעה חדשה. להעלות את המודעה רק אם אתה רוצה לתת אותה ללקוחות.</p>
+  <div class="copy"><div class="copy-head"><span class="copy-label">טקסט ראשי</span><button type="button" class="copy-btn" id="copy-n10">העתקה</button></div>
+<pre class="copy-text">ספק אחד לנייר, אחד לניקיון, אחד לחד פעמי ואחד לציוד המשרדי? אפשר גם אחד לכולם.
+אהרוני שיווק והפצה, מעל 20 שנה עם עסקים ומוסדות במרכז.</pre></div>
+  <div class="copy"><div class="copy-head"><span class="copy-label">כותרת מתחת לתמונה</span><button type="button" class="copy-btn" id="copy-n11">העתקה</button></div>
+<pre class="copy-text">הזמנה אחת במקום ארבע</pre></div>
+  <div class="copy"><div class="copy-head"><span class="copy-label">הודעה מוכנה ללקוח</span><button type="button" class="copy-btn" id="copy-n12">העתקה</button></div>
+<pre class="copy-text">שלום, אשמח לשמוע על ספק אחד לכל הציוד לעסק.</pre></div>
+  <h3>מודעה 5 · צלמו שלחו</h3>
   <div class="imgs">
-    <figure><img src="ads/B_empty_roll_feed.png" alt="גליל קרטון ריק וכרטיס רשימה קבועה לחודש, בגודל לפיד" loading="lazy"><figcaption>פיד 4:5 · <code>B_empty_roll_feed.png</code></figcaption></figure>
-    <figure><img src="ads/B_empty_roll_story.png" alt="גליל קרטון ריק וכרטיס רשימה קבועה לחודש, בגודל לסטורי" loading="lazy"><figcaption>סטורי 9:16 · <code>B_empty_roll_story.png</code></figcaption></figure>
+    <figure><img src="web/img_meta_3_note_feed.jpg" alt="צלמו שלחו, פיד" loading="lazy"><figcaption>פיד · "5 צלמו שלחו - פיד"</figcaption></figure>
+    <figure><img src="web/img_meta_3_note_story.jpg" alt="צלמו שלחו, סטורי" loading="lazy"><figcaption>סטורי · "5 צלמו שלחו - סטורי"</figcaption></figure>
   </div>
-  <div class="copy"><div class="copy-head"><span class="copy-label">טקסט ראשי</span><button type="button" class="copy-btn" id="copy-ad-b-text">העתקה</button></div>
-<pre class="copy-text">נגמר הנייר באמצע השבוע?
-מרכיבים איתכם פעם אחת רשימה של מה שהעסק צורך, וכל חודש רק מאשרים בהודעה. נייר, חומרי ניקוי, חד פעמי ושקיות — מספק אחד.
-שלחו הודעה ונתחיל.</pre></div>
-  <div class="copy"><div class="copy-head"><span class="copy-label">כותרת מתחת לתמונה</span><button type="button" class="copy-btn" id="copy-ad-b-headline">העתקה</button></div>
-<pre class="copy-text">רשימה קבועה לחודש</pre></div>
-  <div class="copy"><div class="copy-head"><span class="copy-label">הודעה מוכנה ללקוח</span><button type="button" class="copy-btn" id="copy-ad-b-prefill">העתקה</button></div>
-<pre class="copy-text">שלום, אשמח לבנות רשימת הזמנה קבועה לעסק.</pre></div>
+  <div class="copy"><div class="copy-head"><span class="copy-label">טקסט ראשי</span><button type="button" class="copy-btn" id="copy-n13">העתקה</button></div>
+<pre class="copy-text">יש לכם פתק על הארון במטבחון? צלמו אותו ושלחו לנו בוואטסאפ.
+נחזור עם הצעת מחיר לכל הרשימה: נייר, ניקיון, חד פעמי וציוד משרדי.</pre></div>
+  <div class="copy"><div class="copy-head"><span class="copy-label">כותרת מתחת לתמונה</span><button type="button" class="copy-btn" id="copy-n14">העתקה</button></div>
+<pre class="copy-text">צלמו את הרשימה, קבלו הצעה</pre></div>
+  <div class="copy"><div class="copy-head"><span class="copy-label">הודעה מוכנה ללקוח</span><button type="button" class="copy-btn" id="copy-n15">העתקה</button></div>
+<pre class="copy-text">שלום, מצרפים צילום של רשימת החוסרים שלנו.</pre></div>
+  <h3>מודעה 6 · כל המשרד</h3>
+  <div class="imgs">
+    <figure><img src="web/img_w_1_office_feed.jpg" alt="כל המשרד, פיד" loading="lazy"><figcaption>פיד · "6 כל המשרד - פיד"</figcaption></figure>
+    <figure><img src="web/img_w_1_office_story.jpg" alt="כל המשרד, סטורי" loading="lazy"><figcaption>סטורי · "6 כל המשרד - סטורי"</figcaption></figure>
+  </div>
+  <div class="copy"><div class="copy-head"><span class="copy-label">טקסט ראשי</span><button type="button" class="copy-btn" id="copy-n16">העתקה</button></div>
+<pre class="copy-text">הכוסות נגמרו, אין דפים במדפסת, ומחר צריך להזמין גם סבון.
+במקום לרדוף אחרי כמה ספקים, שולחים לנו רשימה אחת: נייר, ניקיון, חד פעמי וציוד משרדי.
+כתבו לנו מה חסר ונחזור עם הצעת מחיר. לעסקים מיבנה ועד רעננה.</pre></div>
+  <div class="copy"><div class="copy-head"><span class="copy-label">כותרת מתחת לתמונה</span><button type="button" class="copy-btn" id="copy-n17">העתקה</button></div>
+<pre class="copy-text">כל הציוד למשרד במשלוח אחד</pre></div>
+  <div class="copy"><div class="copy-head"><span class="copy-label">הודעה מוכנה ללקוח</span><button type="button" class="copy-btn" id="copy-n18">העתקה</button></div>
+<pre class="copy-text">שלום, אשמח להצעת מחיר לציוד למשרד. מה שחסר לנו:</pre></div>
 </section>
 
 <section class="step" id="test">
@@ -310,7 +331,7 @@ https://wa.me/972526000158 · הקטלוג: aroam.co.il</pre></div>
   <h2>בדיקה לפני עלייה</h2>
   <p>לפתוח כל מודעה בתצוגה המקדימה, ללחוץ עליה, ולוודא:</p>
   <ul class="check">
-    <li>בפיד מופיעה התמונה המרובעת יותר (<code>_feed</code>), ובסטורי התמונה הגבוהה (<code>_story</code>).</li>
+    <li>בפיד מופיעה תמונת הפיד, ובסטורי התמונה הגבוהה.</li>
     <li>הוואטסאפ נפתח עם ההודעה המוכנה של אותה מודעה.</li>
     <li>הברכה מתבנית ההודעה מופיעה בשיחה שנפתחת מהמודעה.</li>
     <li>הודעה רגילה למספר, מטלפון אחר ולא דרך המודעה, <b>לא מקבלת שום תשובה אוטומטית</b>.</li>
@@ -326,10 +347,423 @@ https://wa.me/972526000158 · הקטלוג: aroam.co.il</pre></div>
   <div class="table-wrap"><table>
     <tr><th>מתי</th><th>מה בודקים</th><th>מה עושים</th></tr>
     <tr><td>יום 3</td><td>אין אף שיחה</td><td>בודקים את ההגדרות (חיבור הוואטסאפ, אישור המודעות, הסיכות), לא את המודעות</td></tr>
-    <tr><td>יום 7</td><td>מודעה שמביאה בעיקר פניות לא עסקיות</td><td>עוצרים אותה</td></tr>
+    <tr><td>יום 7</td><td>מודעה שלא הביאה אף פנייה מעסק</td><td>עוצרים אותה, ומעלים במקומה אחת מהשלוש שמחכות: מודעה 4, 5 או 6</td></tr>
     <tr><td>יום 14 (₪420)</td><td>לפחות לקוח חדש אחד, או לפחות 3 הצעות שנשלחו לעסקים רלוונטיים</td><td>ממשיכים עוד 14 יום עם המודעות שהביאו שיחות עסקיות, ועוצרים את השאר</td></tr>
     <tr><td>יום 14</td><td>אף לקוח ופחות מ-3 הצעות</td><td>בודקים איפה זה נתקע: מעט שיחות עסקיות ← המודעות או הסיכות · שיחות בלי הצעות ← הסינון · הצעות בלי הזמנות ← המחיר</td></tr>
   </table></div>
+</section>
+
+<section class="step" id="google">
+  <span class="num">שלב 8 · בלי תשלום</span>
+  <h2>גוגל: ביקורות ופוסט שבועי</h2>
+  <p>חשבון המודעות בגוגל הושעה סופית, ולכן לא פותחים חשבון אחר. מה שנשאר פתוח הוא פרופיל העסק, והוא בחינם.</p>
+  <ol>
+    <li><b>ביקורות.</b> יש 7, ולמתחרים בין 43 ל-194. שולחים בקשה אישית לשני לקוחות קבועים בשבוע, אחרי אספקה. לא מציעים תמורה, זה אסור לפי כללי גוגל.</li>
+    <li><b>הפרופיל.</b> בתיאור לשנות "לשוק הפרטי והמוסדי" ל"לעסקים ולמוסדות", ולוודא ששעות הפעילות הן א׳–ה׳ <span dir="ltr">08:00–18:00</span>, גם ב-easy.</li>
+    <li><b>פוסט אחד בשבוע.</b> שש התמונות המרובעות מספיקות לשישה שבועות. מדביקים את הטקסט, מצרפים את התמונה ובוחרים כפתור "מידע נוסף" עם הקישור. בלי מספר טלפון בטקסט.</li>
+  </ol>
+  <div class="copy"><div class="copy-head"><span class="copy-label">בקשת ביקורת מלקוח</span><button type="button" class="copy-btn" id="copy-n19">העתקה</button></div>
+<pre class="copy-text">היי, כאן רועי מאהרוני שיווק והפצה. אם אתם מרוצים מהשירות, תוכלו לכתוב עלינו שתי שורות בגוגל? זה עוזר לעסקים אחרים למצוא אותנו. הנה הקישור:</pre></div>
+  <p>את הקישור לוקחים מהפרופיל בגוגל, בכפתור "בקשת ביקורות".</p>
+  <div class="imgs">
+    <figure><img src="web/img_meta_1_moment_11.jpg" alt="הישיבה ב-10, ריבוע" loading="lazy"><figcaption>שבוע 1 · "1 הישיבה ב-10 - ריבוע"</figcaption></figure>
+    <figure><img src="web/img_w_2_plant_11.jpg" alt="המפעל עובד, ריבוע" loading="lazy"><figcaption>שבוע 2 · "2 המפעל עובד - ריבוע"</figcaption></figure>
+    <figure><img src="web/img_w_3_school_11.jpg" alt="כל המוסד, ריבוע" loading="lazy"><figcaption>שבוע 3 · "3 כל המוסד - ריבוע"</figcaption></figure>
+    <figure><img src="web/img_meta_2_type_11.jpg" alt="ספק אחד, ריבוע" loading="lazy"><figcaption>שבוע 4 · "4 ספק אחד - ריבוע"</figcaption></figure>
+    <figure><img src="web/img_meta_3_note_11.jpg" alt="צלמו שלחו, ריבוע" loading="lazy"><figcaption>שבוע 5 · "5 צלמו שלחו - ריבוע"</figcaption></figure>
+    <figure><img src="web/img_w_1_office_11.jpg" alt="כל המשרד, ריבוע" loading="lazy"><figcaption>שבוע 6 · "6 כל המשרד - ריבוע"</figcaption></figure>
+  </div>
+  <div class="copy"><div class="copy-head"><span class="copy-label">פוסט לשבוע 1 · הישיבה ב-10</span><button type="button" class="copy-btn" id="copy-n20">העתקה</button></div>
+<pre class="copy-text">הנייר נגמר באמצע יום עבודה? ספק אחד לנייר, לניקיון, לחד פעמי ולציוד המשרדי, לעסקים ולמוסדות. לחצו לבקשת הצעת מחיר.
+https://aroam.co.il/offices</pre></div>
+  <div class="copy"><div class="copy-head"><span class="copy-label">פוסט לשבוע 2 · המפעל עובד</span><button type="button" class="copy-btn" id="copy-n21">העתקה</button></div>
+<pre class="copy-text">גלילי נייר תעשייתי, כפפות ניטריל, מסירי שומנים ושקיות אשפה למפעלים, למוסכים ולבתי מלאכה. לחצו לבקשת הצעת מחיר לפי כמות.
+https://aroam.co.il/factories</pre></div>
+  <div class="copy"><div class="copy-head"><span class="copy-label">פוסט לשבוע 3 · כל המוסד</span><button type="button" class="copy-btn" id="copy-n22">העתקה</button></div>
+<pre class="copy-text">נייר ידיים, נייר טואלט, סבון, מטליות לחות וחומרי ניקוי לבתי ספר, לגנים ולרשויות מקומיות. לחצו לבקשת הצעת מחיר.
+https://aroam.co.il/institutions</pre></div>
+  <div class="copy"><div class="copy-head"><span class="copy-label">פוסט לשבוע 4 · ספק אחד</span><button type="button" class="copy-btn" id="copy-n23">העתקה</button></div>
+<pre class="copy-text">ספק אחד לנייר, לניקיון, לחד פעמי ולציוד המשרדי. לעסקים ולמוסדות, כבר מעל 20 שנה. לחצו לקטלוג ולבקשת הצעת מחיר.
+https://aroam.co.il/catalog</pre></div>
+  <div class="copy"><div class="copy-head"><span class="copy-label">פוסט לשבוע 5 · צלמו שלחו</span><button type="button" class="copy-btn" id="copy-n24">העתקה</button></div>
+<pre class="copy-text">יש לכם רשימת חוסרים על הארון במטבחון? שלחו לנו אותה ונחזור עם הצעת מחיר לכל הרשימה.
+https://aroam.co.il/contact</pre></div>
+  <div class="copy"><div class="copy-head"><span class="copy-label">פוסט לשבוע 6 · כל המשרד</span><button type="button" class="copy-btn" id="copy-n25">העתקה</button></div>
+<pre class="copy-text">נייר, חומרי ניקוי, חד פעמי וציוד משרדי בהזמנה אחת. ספק לעסקים ולמוסדות מאור יהודה, כבר מעל 20 שנה. לחצו לקטלוג ולבקשת הצעת מחיר.
+https://aroam.co.il/offices</pre></div>
+</section>
+
+<section class="step" id="archive">
+  <span class="num">מאגר</span>
+  <h2>כל תמונות הפרסום הקודמות</h2>
+  <p>לא חלק מהקמפיין. אפשר להשתמש בהן לפוסטים בפייסבוק, לסטטוס בוואטסאפ או בסבב הבא. איפה שיש טקסט מוכן, הוא נפתח בלחיצה.</p>
+  <h3 class="grp">לוח לכל סוג לקוח · דצמבר</h3>
+  <p class="path">תיקייה: <code>marketing/plan-2026-12/img</code></p>
+  <div class="cards">
+    <div class="card">
+      <img src="web/img_board_office_feed.jpg" alt="לוח משרדים" loading="lazy">
+      <b>לוח משרדים</b>
+      <details><summary>הטקסטים</summary>
+  <div class="copy"><div class="copy-head"><span class="copy-label">טקסט ראשי</span><button type="button" class="copy-btn" id="copy-n26">העתקה</button></div>
+<pre class="copy-text">כוסות, דפים, סבון, נייר ידיים ושקיות אשפה. במקום לרדוף אחרי כמה ספקים, שולחים רשימה אחת.
+נחזור עם הצעת מחיר. לעסקים מיבנה ועד רעננה.</pre></div>
+  <div class="copy"><div class="copy-head"><span class="copy-label">כותרת</span><button type="button" class="copy-btn" id="copy-n27">העתקה</button></div>
+<pre class="copy-text">כל הציוד למשרד מספק אחד</pre></div>
+  <div class="copy"><div class="copy-head"><span class="copy-label">הודעה מוכנה בוואטסאפ</span><button type="button" class="copy-btn" id="copy-n28">העתקה</button></div>
+<pre class="copy-text">שלום, אשמח להצעת מחיר לציוד למשרד.</pre></div>
+      </details>
+    </div>
+    <div class="card">
+      <img src="web/img_board_factory_feed.jpg" alt="לוח מפעלים" loading="lazy">
+      <b>לוח מפעלים</b>
+      <details><summary>הטקסטים</summary>
+  <div class="copy"><div class="copy-head"><span class="copy-label">טקסט ראשי</span><button type="button" class="copy-btn" id="copy-n29">העתקה</button></div>
+<pre class="copy-text">נייר תעשייתי, כפפות, מסיר שומנים, מגבונים ושקיות אשפה. כל מה שהמפעל צורך, בהזמנה אחת.
+שלחו רשימה ונחזור עם הצעת מחיר. למפעלים ולבתי מלאכה מיבנה ועד רעננה.</pre></div>
+  <div class="copy"><div class="copy-head"><span class="copy-label">כותרת</span><button type="button" class="copy-btn" id="copy-n30">העתקה</button></div>
+<pre class="copy-text">כל הציוד למפעל מספק אחד</pre></div>
+  <div class="copy"><div class="copy-head"><span class="copy-label">הודעה מוכנה בוואטסאפ</span><button type="button" class="copy-btn" id="copy-n31">העתקה</button></div>
+<pre class="copy-text">שלום, אשמח להצעת מחיר לציוד למפעל.</pre></div>
+      </details>
+    </div>
+    <div class="card">
+      <img src="web/img_board_school_feed.jpg" alt="לוח מוסדות" loading="lazy">
+      <b>לוח מוסדות</b>
+      <details><summary>הטקסטים</summary>
+  <div class="copy"><div class="copy-head"><span class="copy-label">טקסט ראשי</span><button type="button" class="copy-btn" id="copy-n32">העתקה</button></div>
+<pre class="copy-text">נייר ידיים, נייר טואלט, סבון, חומרי ניקוי ומגבונים. לבתי ספר, לגנים ולרשויות מקומיות.
+שלחו רשימה ונחזור עם הצעת מחיר. מיבנה ועד רעננה.</pre></div>
+  <div class="copy"><div class="copy-head"><span class="copy-label">כותרת</span><button type="button" class="copy-btn" id="copy-n33">העתקה</button></div>
+<pre class="copy-text">כל הציוד למוסד מספק אחד</pre></div>
+  <div class="copy"><div class="copy-head"><span class="copy-label">הודעה מוכנה בוואטסאפ</span><button type="button" class="copy-btn" id="copy-n34">העתקה</button></div>
+<pre class="copy-text">שלום, אשמח להצעת מחיר לציוד למוסד.</pre></div>
+      </details>
+    </div>
+  </div>
+  <h3 class="grp">ארבע מודעות רעיון · דצמבר</h3>
+  <p class="path">תיקייה: <code>marketing/plan-2026-12/img</code></p>
+  <div class="cards">
+    <div class="card">
+      <img src="web/img_meta_4_heavy_feed.jpg" alt="הכבד עלינו" loading="lazy">
+      <b>הכבד עלינו</b>
+      <details><summary>הטקסטים</summary>
+  <div class="copy"><div class="copy-head"><span class="copy-label">טקסט ראשי</span><button type="button" class="copy-btn" id="copy-n35">העתקה</button></div>
+<pre class="copy-text">גלילים, קרטונים, ג׳ריקנים. אתם לא אמורים לסחוב את זה.
+שולחים לנו רשימה ואנחנו מביאים עד העסק, מיבנה ועד רעננה.</pre></div>
+  <div class="copy"><div class="copy-head"><span class="copy-label">כותרת</span><button type="button" class="copy-btn" id="copy-n36">העתקה</button></div>
+<pre class="copy-text">אתם מזמינים, אנחנו מביאים</pre></div>
+  <div class="copy"><div class="copy-head"><span class="copy-label">הודעה מוכנה בוואטסאפ</span><button type="button" class="copy-btn" id="copy-n37">העתקה</button></div>
+<pre class="copy-text">שלום, אשמח להצעת מחיר לציוד לעסק כולל משלוח.</pre></div>
+      </details>
+    </div>
+    <div class="card">
+      <img src="web/img_meta_5_battery_feed.jpg" alt="הנייר על 5%" loading="lazy">
+      <b>הנייר על 5%</b>
+      <details><summary>הטקסטים</summary>
+  <div class="copy"><div class="copy-head"><span class="copy-label">טקסט ראשי</span><button type="button" class="copy-btn" id="copy-n38">העתקה</button></div>
+<pre class="copy-text">את הטלפון אתם מטעינים לפני שהוא נגמר. ואת הנייר?
+שלחו לנו מה עומד להיגמר במשרד ונחזור עם הצעת מחיר.</pre></div>
+  <div class="copy"><div class="copy-head"><span class="copy-label">כותרת</span><button type="button" class="copy-btn" id="copy-n39">העתקה</button></div>
+<pre class="copy-text">להזמין לפני שנגמר</pre></div>
+  <div class="copy"><div class="copy-head"><span class="copy-label">הודעה מוכנה בוואטסאפ</span><button type="button" class="copy-btn" id="copy-n40">העתקה</button></div>
+<pre class="copy-text">שלום, המלאי במשרד עומד להיגמר. אשמח להצעת מחיר.</pre></div>
+      </details>
+    </div>
+    <div class="card">
+      <img src="web/img_meta_6_receipt_feed.jpg" alt="סה״כ ספקים, 1" loading="lazy">
+      <b>סה״כ ספקים, 1</b>
+      <details><summary>הטקסטים</summary>
+  <div class="copy"><div class="copy-head"><span class="copy-label">טקסט ראשי</span><button type="button" class="copy-btn" id="copy-n41">העתקה</button></div>
+<pre class="copy-text">כמה ספקים יש לכם היום? נייר מאחד, ניקיון משני, כוסות משלישי.
+אצלנו הכל ברשימה אחת. שלחו אותה ונחזור עם הצעת מחיר.</pre></div>
+  <div class="copy"><div class="copy-head"><span class="copy-label">כותרת</span><button type="button" class="copy-btn" id="copy-n42">העתקה</button></div>
+<pre class="copy-text">כל הרשימה מספק אחד</pre></div>
+  <div class="copy"><div class="copy-head"><span class="copy-label">הודעה מוכנה בוואטסאפ</span><button type="button" class="copy-btn" id="copy-n43">העתקה</button></div>
+<pre class="copy-text">שלום, אשמח להצעת מחיר לרשימת הציוד שלנו.</pre></div>
+      </details>
+    </div>
+    <div class="card">
+      <img src="web/img_meta_7_building_feed.jpg" alt="הבניין" loading="lazy">
+      <b>הבניין</b>
+      <details><summary>הטקסטים</summary>
+  <div class="copy"><div class="copy-head"><span class="copy-label">טקסט ראשי</span><button type="button" class="copy-btn" id="copy-n44">העתקה</button></div>
+<pre class="copy-text">במטבחון כוסות, במשרד דפים, בשירותים נייר וסבון, במחסן כל השאר.
+ספק אחד לכל הבניין, מעל 20 שנה עם עסקים ומוסדות.</pre></div>
+  <div class="copy"><div class="copy-head"><span class="copy-label">כותרת</span><button type="button" class="copy-btn" id="copy-n45">העתקה</button></div>
+<pre class="copy-text">ספק אחד לכל הבניין</pre></div>
+  <div class="copy"><div class="copy-head"><span class="copy-label">הודעה מוכנה בוואטסאפ</span><button type="button" class="copy-btn" id="copy-n46">העתקה</button></div>
+<pre class="copy-text">שלום, אשמח להצעת מחיר לציוד לכל העסק.</pre></div>
+      </details>
+    </div>
+  </div>
+  <h3 class="grp">פוסטים לפרופיל בגוגל · דצמבר</h3>
+  <p class="path">תיקייה: <code>marketing/plan-2026-12/img</code></p>
+  <div class="cards">
+    <div class="card">
+      <img src="web/img_google_7_bento_11.jpg" alt="לוח הקטגוריות" loading="lazy">
+      <b>לוח הקטגוריות</b>
+      <details><summary>הטקסטים</summary>
+  <div class="copy"><div class="copy-head"><span class="copy-label">טקסט לפוסט, קישור לקטלוג</span><button type="button" class="copy-btn" id="copy-n47">העתקה</button></div>
+<pre class="copy-text">נייר, ניקיון, חד פעמי, משרד, כפפות ותעשייה. הכל בהזמנה אחת, לעסקים ולמוסדות. לקטלוג המלא לחצו כאן.</pre></div>
+      </details>
+    </div>
+    <div class="card">
+      <img src="web/img_google_4_roadsign_11.jpg" alt="שלט הדרך" loading="lazy">
+      <b>שלט הדרך</b>
+      <details><summary>הטקסטים</summary>
+  <div class="copy"><div class="copy-head"><span class="copy-label">טקסט לפוסט, קישור לצור קשר</span><button type="button" class="copy-btn" id="copy-n48">העתקה</button></div>
+<pre class="copy-text">יוצאים מאור יהודה ומגיעים מיבנה ועד רעננה: נייר, חומרי ניקוי, חד פעמי וציוד משרדי לעסקים ולמוסדות. לחצו לבקשת הצעת מחיר.</pre></div>
+      </details>
+    </div>
+    <div class="card">
+      <img src="web/img_google_5_columns_11.jpg" alt="למי זה מתאים" loading="lazy">
+      <b>למי זה מתאים</b>
+      <details><summary>הטקסטים</summary>
+  <div class="copy"><div class="copy-head"><span class="copy-label">טקסט לפוסט, קישור לקטלוג</span><button type="button" class="copy-btn" id="copy-n49">העתקה</button></div>
+<pre class="copy-text">משרד, מפעל או מוסד: לכל אחד רשימה אחרת, והספק אותו ספק. כתבו לנו מה אתם צריכים ונחזור עם הצעת מחיר.</pre></div>
+      </details>
+    </div>
+    <div class="card">
+      <img src="web/img_google_6_search_11.jpg" alt="חיפשתם, מצאתם" loading="lazy">
+      <b>חיפשתם, מצאתם</b>
+      <details><summary>הטקסטים</summary>
+  <div class="copy"><div class="copy-head"><span class="copy-label">טקסט לפוסט, קישור לקטלוג</span><button type="button" class="copy-btn" id="copy-n50">העתקה</button></div>
+<pre class="copy-text">מחפשים ספק אחד לכל הציוד לעסק? נייר, ניקיון, חד פעמי וציוד משרדי, מאור יהודה. שלחו רשימה וקבלו הצעת מחיר.</pre></div>
+      </details>
+    </div>
+    <div class="card">
+      <img src="web/img_google_1_shelf_11.jpg" alt="המדף: צילום במקום" loading="lazy">
+      <b>המדף: צילום במקום</b>
+      <details><summary>הטקסטים</summary>
+  <div class="copy"><div class="copy-head"><span class="copy-label">טקסט לפוסט, קישור לקטלוג</span><button type="button" class="copy-btn" id="copy-n51">העתקה</button></div>
+<pre class="copy-text">נייר, חומרי ניקוי, חד פעמי וציוד משרדי בהזמנה אחת. אהרוני שיווק והפצה, ספק לעסקים ולמוסדות מיבנה עד רעננה, כבר מעל 20 שנה. לחצו לקטלוג ולבקשת הצעת מחיר.</pre></div>
+      </details>
+    </div>
+    <div class="card">
+      <img src="web/img_google_2_guide_11.jpg" alt="המדריך: תשובה בתמונה" loading="lazy">
+      <b>המדריך: תשובה בתמונה</b>
+      <details><summary>הטקסטים</summary>
+  <div class="copy"><div class="copy-head"><span class="copy-label">טקסט לפוסט, קישור לעמוד מגבות הנייר</span><button type="button" class="copy-btn" id="copy-n52">העתקה</button></div>
+<pre class="copy-text">גליל תעשייתי מתאים לניגוב במפעל, במוסך ובמטבח. מגבת בגליל מתאימה לשירותים עם מתקן. צץ רץ נותן דף אחד בכל משיכה. לא בטוחים מה מתאים לעסק? כתבו לנו ונמליץ.</pre></div>
+      </details>
+    </div>
+    <div class="card">
+      <img src="web/img_google_3_product_11.jpg" alt="המוצר: אחד, גדול וברור" loading="lazy">
+      <b>המוצר: אחד, גדול וברור</b>
+      <details><summary>הטקסטים</summary>
+  <div class="copy"><div class="copy-head"><span class="copy-label">טקסט לפוסט, קישור לעמוד 5012</span><button type="button" class="copy-btn" id="copy-n53">העתקה</button></div>
+<pre class="copy-text">גליל נייר תעשייתי 5012, חד שכבתי, 100% תאית. למפעלים, למוסכים ולמטבחים. להצעת מחיר לפי כמות, לחצו לעמוד המוצר.</pre></div>
+      </details>
+    </div>
+  </div>
+  <h3 class="grp">סגנונות נוספים שהכנו · דצמבר</h3>
+  <p class="path">עוד בלי טקסטים. תיקייה: <code>marketing/plan-2026-12/img</code></p>
+  <div class="cards">
+    <div class="card">
+      <img src="web/img_p_1_order_feed.jpg" alt="סדר במשרד" loading="lazy">
+      <b>סדר במשרד</b>
+    </div>
+    <div class="card">
+      <img src="web/img_p_2_clock_feed.jpg" alt="השעה 10:00" loading="lazy">
+      <b>השעה 10:00</b>
+    </div>
+    <div class="card">
+      <img src="web/img_p_3_late_feed.jpg" alt="רגע לא טוב לחפש ספק" loading="lazy">
+      <b>רגע לא טוב לחפש ספק</b>
+    </div>
+    <div class="card">
+      <img src="web/img_s_1_pop_feed.jpg" alt="חסר משהו?" loading="lazy">
+      <b>חסר משהו?</b>
+    </div>
+    <div class="card">
+      <img src="web/img_s_2_tower_feed.jpg" alt="הכל עומד על ספק אחד" loading="lazy">
+      <b>הכל עומד על ספק אחד</b>
+    </div>
+    <div class="card">
+      <img src="web/img_s_3_movie_feed.jpg" alt="נגמר" loading="lazy">
+      <b>נגמר</b>
+    </div>
+    <div class="card">
+      <img src="web/img_s_4_cup_feed.jpg" alt="אין כוס, אין קפה" loading="lazy">
+      <b>אין כוס, אין קפה</b>
+    </div>
+    <div class="card">
+      <img src="web/img_s_5_rebus_feed.jpg" alt="חשבון פשוט" loading="lazy">
+      <b>חשבון פשוט</b>
+    </div>
+    <div class="card">
+      <img src="web/img_u_1_eyes_feed.jpg" alt="שמים עין על המלאי" loading="lazy">
+      <b>שמים עין על המלאי</b>
+    </div>
+    <div class="card">
+      <img src="web/img_u_2_stages_feed.jpg" alt="מוקדם, בזמן, אופס" loading="lazy">
+      <b>מוקדם, בזמן, אופס</b>
+    </div>
+    <div class="card">
+      <img src="web/img_u_3_magazine_feed.jpg" alt="המגזין" loading="lazy">
+      <b>המגזין</b>
+    </div>
+    <div class="card">
+      <img src="web/img_u_4_orbit_feed.jpg" alt="הכל סובב סביב ספק אחד" loading="lazy">
+      <b>הכל סובב סביב ספק אחד</b>
+    </div>
+    <div class="card">
+      <img src="web/img_u_5_giant_feed.jpg" alt="נקי נקי נקי" loading="lazy">
+      <b>נקי נקי נקי</b>
+    </div>
+  </div>
+  <h3 class="grp">ארבע משבצות עם התווית של אהרוני · נובמבר</h3>
+  <p class="path">תיקייה: <code>marketing/meta/final_v4</code></p>
+  <div class="cards">
+    <div class="card">
+      <img src="web/fv4_office_feed.jpg" alt="משרדים" loading="lazy">
+      <b>משרדים</b>
+      <details><summary>הטקסטים</summary>
+  <div class="copy"><div class="copy-head"><span class="copy-label">טקסט ראשי</span><button type="button" class="copy-btn" id="copy-n54">העתקה</button></div>
+<pre class="copy-text">מגבות נייר ומטליות לחות עם התווית של אהרוני — ולצדן נייר צילום, חומרי ניקוי וכל מה שהמשרד צורך, בהזמנה אחת.
+אהרוני שיווק והפצה, ספק לעסקים ומוסדות במרכז כבר מעל 20 שנה. שלחו הודעה ונחזור עם הצעת מחיר.</pre></div>
+  <div class="copy"><div class="copy-head"><span class="copy-label">כותרת</span><button type="button" class="copy-btn" id="copy-n55">העתקה</button></div>
+<pre class="copy-text">המגבות של אהרוני — למשרד שלכם</pre></div>
+  <div class="copy"><div class="copy-head"><span class="copy-label">הודעה מוכנה</span><button type="button" class="copy-btn" id="copy-n56">העתקה</button></div>
+<pre class="copy-text">שלום, אשמח להצעת מחיר לציוד למשרד.</pre></div>
+      </details>
+    </div>
+    <div class="card">
+      <img src="web/fv4_factory_feed.jpg" alt="מפעלים ובתי מלאכה" loading="lazy">
+      <b>מפעלים ובתי מלאכה</b>
+      <details><summary>הטקסטים</summary>
+  <div class="copy"><div class="copy-head"><span class="copy-label">טקסט ראשי</span><button type="button" class="copy-btn" id="copy-n57">העתקה</button></div>
+<pre class="copy-text">גליל נייר תעשייתי 5012 וגליל GOLD עם התווית של אהרוני — ולצדם כפפות ניטריל, שקיות אשפה וכל מה שהמפעל צורך, בהזמנה אחת.
+אהרוני שיווק והפצה, ספק לעסקים ומוסדות במרכז כבר מעל 20 שנה. שלחו הודעה ונחזור עם הצעת מחיר.</pre></div>
+  <div class="copy"><div class="copy-head"><span class="copy-label">כותרת</span><button type="button" class="copy-btn" id="copy-n58">העתקה</button></div>
+<pre class="copy-text">הגליל של אהרוני — למפעל שלכם</pre></div>
+  <div class="copy"><div class="copy-head"><span class="copy-label">הודעה מוכנה</span><button type="button" class="copy-btn" id="copy-n59">העתקה</button></div>
+<pre class="copy-text">שלום, אשמח להצעת מחיר למפעל / בית מלאכה.</pre></div>
+      </details>
+    </div>
+    <div class="card">
+      <img src="web/fv4_school_feed.jpg" alt="גנים ומוסדות חינוך" loading="lazy">
+      <b>גנים ומוסדות חינוך</b>
+      <details><summary>הטקסטים</summary>
+  <div class="copy"><div class="copy-head"><span class="copy-label">טקסט ראשי</span><button type="button" class="copy-btn" id="copy-n60">העתקה</button></div>
+<pre class="copy-text">מטליות לחות ומגבות נייר עם התווית של אהרוני — ולצדן נייר טואלט, כוסות וכל מה שהגן צורך, בהזמנה אחת.
+אהרוני שיווק והפצה, ספק לעסקים ומוסדות במרכז כבר מעל 20 שנה. שלחו הודעה ונחזור עם הצעת מחיר.</pre></div>
+  <div class="copy"><div class="copy-head"><span class="copy-label">כותרת</span><button type="button" class="copy-btn" id="copy-n61">העתקה</button></div>
+<pre class="copy-text">המטליות של אהרוני — לגן שלכם</pre></div>
+  <div class="copy"><div class="copy-head"><span class="copy-label">הודעה מוכנה</span><button type="button" class="copy-btn" id="copy-n62">העתקה</button></div>
+<pre class="copy-text">שלום, אשמח להצעת מחיר לגן / למוסד חינוכי.</pre></div>
+      </details>
+    </div>
+  </div>
+  <h3 class="grp">חמש מודעות · נובמבר</h3>
+  <p class="path">תיקייה: <code>marketing/meta/final_v2</code></p>
+  <h3>משרד של 20 עובדים בשנה</h3>
+  <p class="warn"><b>לאשר לפני העלייה:</b> המספרים מחושבים מהמדריך באתר (2 גלילים לעובד בחודש, 2–3 מגבות ביום, חבילת נייר לעובד בחודשיים). אם הם לא נשמעים לך נכונים, לא להעלות את המודעה עד שנתקן.</p>
+  <div class="imgs">
+    <figure><img src="web/fv2_D_numbers_feed.jpg" alt="המספרים: 480 גלילים, 12,500 מגבות ו-120 חבילות נייר צילום בשנה, בגודל לפיד" loading="lazy"><figcaption>פיד 4:5 · <code>D_numbers_feed.png</code></figcaption></figure>
+    <figure><img src="web/fv2_D_numbers_story.jpg" alt="המספרים: 480 גלילים, 12,500 מגבות ו-120 חבילות נייר צילום בשנה, בגודל לסטורי" loading="lazy"><figcaption>סטורי 9:16 · <code>D_numbers_story.png</code></figcaption></figure>
+  </div>
+  <details><summary>הטקסטים</summary>
+  <div class="copy"><div class="copy-head"><span class="copy-label">טקסט ראשי</span><button type="button" class="copy-btn" id="copy-ad-d-text">העתקה</button></div>
+<pre class="copy-text">משרד של 20 עובדים צורך בשנה בערך 480 גלילי נייר טואלט, 12,500 מגבות נייר ו-120 חבילות נייר צילום — ועוד כוסות, חומרי ניקוי ושקיות.
+אצלנו כל זה מגיע בהזמנה אחת, מספק אחד.
+אהרוני שיווק והפצה — מעל 20 שנה ספק לעסקים ומוסדות במרכז. שלחו הודעה ונחזור עם הצעת מחיר.</pre></div>
+  <div class="copy"><div class="copy-head"><span class="copy-label">כותרת מתחת לתמונה</span><button type="button" class="copy-btn" id="copy-ad-d-headline">העתקה</button></div>
+<pre class="copy-text">כמה המשרד שלכם צורך בשנה?</pre></div>
+  <div class="copy"><div class="copy-head"><span class="copy-label">הודעה מוכנה ללקוח</span><button type="button" class="copy-btn" id="copy-ad-d-prefill">העתקה</button></div>
+<pre class="copy-text">שלום, אשמח להצעת מחיר לציוד למשרד.</pre></div>
+  </details>
+  <h3>5 ספקים או אחד</h3>
+  <div class="imgs">
+    <figure><img src="web/fv2_E_contacts_feed.jpg" alt="רשימת אנשי קשר: חמישה ספקים מחוקים, ואהרוני שיווק והפצה נשאר, בגודל לפיד" loading="lazy"><figcaption>פיד 4:5 · <code>E_contacts_feed.png</code></figcaption></figure>
+    <figure><img src="web/fv2_E_contacts_story.jpg" alt="רשימת אנשי קשר: חמישה ספקים מחוקים, ואהרוני שיווק והפצה נשאר, בגודל לסטורי" loading="lazy"><figcaption>סטורי 9:16 · <code>E_contacts_story.png</code></figcaption></figure>
+  </div>
+  <details><summary>הטקסטים</summary>
+  <div class="copy"><div class="copy-head"><span class="copy-label">טקסט ראשי</span><button type="button" class="copy-btn" id="copy-ad-e-text">העתקה</button></div>
+<pre class="copy-text">ספק לנייר, ספק לניקיון, ספק לחד פעמי, ספק לשקיות וספק לציוד משרדי?
+אפשר להזמין את כולם מספק אחד: נייר וטואלט, חומרי ניקוי, חד פעמי, שקיות וציוד משרדי — בהזמנה אחת.
+אהרוני שיווק והפצה, מעל 20 שנה מול עסקים ומוסדות במרכז. שלחו הודעה ונחזור עם הצעת מחיר.</pre></div>
+  <div class="copy"><div class="copy-head"><span class="copy-label">כותרת מתחת לתמונה</span><button type="button" class="copy-btn" id="copy-ad-e-headline">העתקה</button></div>
+<pre class="copy-text">ספק אחד במקום חמישה</pre></div>
+  <div class="copy"><div class="copy-head"><span class="copy-label">הודעה מוכנה ללקוח</span><button type="button" class="copy-btn" id="copy-ad-e-prefill">העתקה</button></div>
+<pre class="copy-text">שלום, אשמח להצעת מחיר לכל הציוד של העסק.</pre></div>
+  </details>
+  <h3>ממש לידכם</h3>
+  <div class="imgs">
+    <figure><img src="web/fv2_F_map_feed.jpg" alt="מפה: מסלולים מאור יהודה לאזורי התעשייה והמשרדים במרכז, בגודל לפיד" loading="lazy"><figcaption>פיד 4:5 · <code>F_map_feed.png</code></figcaption></figure>
+    <figure><img src="web/fv2_F_map_story.jpg" alt="מפה: מסלולים מאור יהודה לאזורי התעשייה והמשרדים במרכז, בגודל לסטורי" loading="lazy"><figcaption>סטורי 9:16 · <code>F_map_story.png</code></figcaption></figure>
+  </div>
+  <details><summary>הטקסטים</summary>
+  <div class="copy"><div class="copy-head"><span class="copy-label">טקסט ראשי</span><button type="button" class="copy-btn" id="copy-ad-f-text">העתקה</button></div>
+<pre class="copy-text">אנחנו באור יהודה, באמצע גוש דן, ומספקים לעסקים ולמוסדות באזורי התעשייה והמשרדים במרכז — מהרצליה פיתוח ורעננה, דרך רמת החייל, קריית אריה ופארק אפק, ועד חולון, ראשון לציון ויבנה.
+נייר, חומרי ניקוי, חד פעמי, שקיות וציוד משרדי — מספק אחד. שלחו הודעה ונחזור עם הצעת מחיר.</pre></div>
+  <div class="copy"><div class="copy-head"><span class="copy-label">כותרת מתחת לתמונה</span><button type="button" class="copy-btn" id="copy-ad-f-headline">העתקה</button></div>
+<pre class="copy-text">ספק לעסקים — ממש לידכם</pre></div>
+  <div class="copy"><div class="copy-head"><span class="copy-label">הודעה מוכנה ללקוח</span><button type="button" class="copy-btn" id="copy-ad-f-prefill">העתקה</button></div>
+<pre class="copy-text">שלום, אשמח להצעת מחיר. העסק שלנו נמצא ב-</pre></div>
+  </details>
+  <h3>חדר השירותים של העסק</h3>
+  <div class="imgs">
+    <figure><img src="web/fv2_A_restroom_feed.jpg" alt="קיר שירותים עם מתקני סנו, ועל הרצפה נייר, סבון ושקיות, בגודל לפיד" loading="lazy"><figcaption>פיד 4:5 · <code>A_restroom_feed.png</code></figcaption></figure>
+    <figure><img src="web/fv2_A_restroom_story.jpg" alt="קיר שירותים עם מתקני סנו, ועל הרצפה נייר, סבון ושקיות, בגודל לסטורי" loading="lazy"><figcaption>סטורי 9:16 · <code>A_restroom_story.png</code></figcaption></figure>
+  </div>
+  <details><summary>הטקסטים</summary>
+  <div class="copy"><div class="copy-head"><span class="copy-label">טקסט ראשי</span><button type="button" class="copy-btn" id="copy-ad-a-text">העתקה</button></div>
+<pre class="copy-text">מתקני נייר וסבון, נייר טואלט ומגבות, סבון ידיים וחומרי ניקוי — כל מה שחדר השירותים של העסק צריך, מספק אחד.
+גם המתקנים, וגם מה שממלא אותם. שלחו הודעה ונחזור עם הצעת מחיר.</pre></div>
+  <div class="copy"><div class="copy-head"><span class="copy-label">כותרת מתחת לתמונה</span><button type="button" class="copy-btn" id="copy-ad-a-headline">העתקה</button></div>
+<pre class="copy-text">כל מה שחדר השירותים צריך</pre></div>
+  <div class="copy"><div class="copy-head"><span class="copy-label">הודעה מוכנה ללקוח</span><button type="button" class="copy-btn" id="copy-ad-a-prefill">העתקה</button></div>
+<pre class="copy-text">שלום, אשמח להצעת מחיר למתקנים ולמוצרים לשירותים.</pre></div>
+  </details>
+  <h3>נגמר הנייר. שוב.</h3>
+  <p class="warn"><b>לאשר לפני העלייה:</b> "רשימה קבועה לחודש" היא הצעה חדשה. להעלות את המודעה רק אם אתה רוצה לתת אותה ללקוחות.</p>
+  <div class="imgs">
+    <figure><img src="web/fv2_B_empty_roll_feed.jpg" alt="גליל קרטון ריק וכרטיס רשימה קבועה לחודש, בגודל לפיד" loading="lazy"><figcaption>פיד 4:5 · <code>B_empty_roll_feed.png</code></figcaption></figure>
+    <figure><img src="web/fv2_B_empty_roll_story.jpg" alt="גליל קרטון ריק וכרטיס רשימה קבועה לחודש, בגודל לסטורי" loading="lazy"><figcaption>סטורי 9:16 · <code>B_empty_roll_story.png</code></figcaption></figure>
+  </div>
+  <details><summary>הטקסטים</summary>
+  <div class="copy"><div class="copy-head"><span class="copy-label">טקסט ראשי</span><button type="button" class="copy-btn" id="copy-ad-b-text">העתקה</button></div>
+<pre class="copy-text">נגמר הנייר באמצע השבוע?
+מרכיבים איתכם פעם אחת רשימה של מה שהעסק צורך, וכל חודש רק מאשרים בהודעה. נייר, חומרי ניקוי, חד פעמי ושקיות — מספק אחד.
+שלחו הודעה ונתחיל.</pre></div>
+  <div class="copy"><div class="copy-head"><span class="copy-label">כותרת מתחת לתמונה</span><button type="button" class="copy-btn" id="copy-ad-b-headline">העתקה</button></div>
+<pre class="copy-text">רשימה קבועה לחודש</pre></div>
+  <div class="copy"><div class="copy-head"><span class="copy-label">הודעה מוכנה ללקוח</span><button type="button" class="copy-btn" id="copy-ad-b-prefill">העתקה</button></div>
+<pre class="copy-text">שלום, אשמח לבנות רשימת הזמנה קבועה לעסק.</pre></div>
+  </details>
+  <h3 class="grp">הסט הראשון למטא · אוקטובר</h3>
+  <p class="path">בלי טקסטים בקובץ הזה. תיקייה: <code>marketing/meta/img</code></p>
+  <div class="cards">
+    <div class="card">
+      <img src="web/img_bags_feed.jpg" alt="שקיות ממותגות" loading="lazy">
+      <b>שקיות ממותגות</b>
+    </div>
+    <div class="card">
+      <img src="web/img_office_feed.jpg" alt="משרדים" loading="lazy">
+      <b>משרדים</b>
+    </div>
+    <div class="card">
+      <img src="web/img_factory_feed.jpg" alt="מפעלים" loading="lazy">
+      <b>מפעלים</b>
+    </div>
+  </div>
+  <h3 class="grp">הסט הראשון · אוגוסט</h3>
+  <p class="path">תיקייה: <code>marketing/ads</code></p>
+  <div class="cards">
+    <div class="card">
+      <img src="web/ads_aroam_square.jpg" alt="ריבוע" loading="lazy">
+      <b>ריבוע</b>
+    </div>
+    <div class="card">
+      <img src="web/ads_aroam_portrait.jpg" alt="לאורך" loading="lazy">
+      <b>לאורך</b>
+    </div>
+    <div class="card">
+      <img src="web/ads_aroam_landscape.jpg" alt="לרוחב" loading="lazy">
+      <b>לרוחב</b>
+    </div>
+  </div>
 </section>
 
 </main>

@@ -12,7 +12,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 SRC = HERE / 'src'
 OUT = HERE / 'dist' / 'ממיר הזמנות לריווחית.html'
 # סדר הטעינה חשוב: text.js לפני המודולים שתלויים בו
-CORE = ['text.js', 'order-form.js', 'mapping.js', 'rivhit-file.js']
+CORE = ['text.js', 'order-form.js', 'mapping.js', 'rivhit-file.js', 'batch.js', 'zip.js']
 
 # קובץ הקליטה מהזמנות האתר (סבב 88): נטען בעמוד ה-CRM ונדחף כקובץ שני
 # לפרויקט Apps Script של ההזמנות. מגדיר RivhitCore גלובלי.

@@ -17,6 +17,7 @@ Writes the twelve files verify_meta.py checks into marketing/meta/img/.
 import json
 import math
 import pathlib
+import sys
 
 from PIL import Image
 
@@ -45,6 +46,12 @@ SIZES = {"feed": (1080, 1350), "story": (1080, 1920)}
 
 def photo(name):
     return data_uri(HERE / "prepped" / f"{name}.png")
+
+
+def cut(name):
+    """A 3D item with its own shadow (render3d/cut.py) - the posts and the cover use these since
+    23.12.26: Roei found his photos unnatural once composited, and liked the ads built in 3D."""
+    return data_uri(HERE / "render3d" / "cut" / f"{name}.png")
 
 
 def native(name):
@@ -204,18 +211,7 @@ def post_end(line):
     return f'<div class="end"><b>{line}</b><span class="cta">{WA}{WHATSAPP}</span></div>'
 
 
-# One order: every category in one scene at one real-world scale (px per cm), instead of
-# a grid of categories. (name, height in cm, x of the item's centre, baseline y).
-PPC = 8.6
-BACK, FRONT = 1040, 1150
-# The roll sits on the carton's top face, clear of the print on its front.
-ON_CARTON = BACK - round(30 * PPC) + 28
-ORDER = [
-    ("a4", 29.7, 179, BACK), ("bags_trash", 26, 330, BACK), ("carton", 30, 585, BACK),
-    ("p5012", 22, 585, ON_CARTON), ("jet", 30, 862, BACK), ("kh7", 28, 970, BACK),
-    ("pens", 12, 205, FRONT), ("gloves", 12.5, 340, FRONT), ("cup_paper", 10, 478, FRONT),
-    ("cup500", 14, 560, FRONT), ("wipes", 19, 690, FRONT), ("compact50", 11, 830, FRONT),
-]
+# One order: every category in one 3D scene, instead of a grid of categories.
 ORDER_POST = (HEAD + BASE + POST_CSS + """
 .c{position:relative;width:@@W@@px;height:@@H@@px;overflow:hidden;font-family:Heebo,sans-serif;
   background:linear-gradient(#F3F7F4 0 62%,#E6EFE9 70% 100%);color:#1A4231}
@@ -226,9 +222,7 @@ h1{font-weight:900;font-size:98px;line-height:1;letter-spacing:-2.5px}
 h1 span{display:block;color:#639C7D}
 .sub{font-size:33px;font-weight:500;line-height:1.4;color:#3B5547;margin-top:24px;max-width:840px;
   text-wrap:balance}
-.p{position:absolute;display:block;filter:drop-shadow(0 10px 12px rgba(14,32,54,.16))}
-.sh{position:absolute;height:22px;border-radius:50%;
-  background:radial-gradient(50% 50% at 50% 50%,rgba(26,66,49,.30),rgba(26,66,49,0))}
+.p{position:absolute;display:block;left:46px;width:1000px;bottom:156px}
 </style></head><body><div class="c">
   <div class="glow"></div>
   @@TOP@@
@@ -242,28 +236,15 @@ h1 span{display:block;color:#639C7D}
 
 
 def order_post():
-    items, scales = [], {}
-    # Paint from the highest baseline down, so nearer items cover the bottoms of the far
-    # ones; each item's contact shadow goes in just before it.
-    for name, cm, x, base in sorted(ORDER, key=lambda r: r[3]):
-        nw, nh = native(name)
-        h = cm * PPC
-        w = nw * h / nh
-        scales[name] = {"scale": round(h / nh, 3)}
-        items.append(f'<div class="sh" style="left:{x - w * .48:.0f}px;width:{w * .96:.0f}px;'
-                     f'top:{base - 12:.0f}px"></div>')
-        items.append(f'<img class="p" src="{photo(name)}" style="left:{x - w / 2:.0f}px;'
-                     f'top:{base - h:.0f}px;height:{h:.0f}px">')
     w, h = SIZES["feed"]
-    return fill(ORDER_POST, w=w, h=h, logo=data_uri(LOGO), items="".join(items)), scales
+    return fill(ORDER_POST, w=w, h=h, logo=data_uri(LOGO), items=f'<img class="p" src="{cut("order")}">'), {}
 
 
 # The list an office runs out of. Thumbnails, not a scene, so each fits the same box
 # rather than sharing one scale.
-LIST = [("נייר טואלט ומגבות ידיים", "compact50"), ("סבון ידיים וחומרי ניקוי", "jet"),
-        ("כוסות, צלחות וסכו״ם", "cup500"), ("שקיות אשפה", "bags_trash"),
-        ("נייר צילום ועטים", "a4"), ("כפפות ומגבונים", "gloves")]
-THUMB = (124, 92)
+LIST = [("נייר טואלט ומגבות ידיים", {"towel": 98, "roll": 70}), ("סבון ידיים וחומרי ניקוי", {"jug": 98, "soap": 72}),
+        ("כוסות, צלחות וסכו״ם", {"cups": 96}), ("שקיות אשפה", {"bags": 78}),
+        ("נייר צילום ועטים", {"office": 98}), ("כפפות ומגבונים", {"tub": 96, "gloves": 62})]
 CHECK = ('<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" '
          'stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>')
 LIST_POST = (HEAD + BASE + POST_CSS + """
@@ -285,8 +266,9 @@ h1 span{color:#639C7D}
   justify-content:center}
 .ck svg{width:30px;height:30px}
 .row span{flex:1;font-size:36px;font-weight:700}
-.row .th{flex:none;width:130px;height:96px;display:flex;align-items:center;justify-content:center}
-.row .th img{display:block;filter:drop-shadow(0 6px 8px rgba(14,32,54,.16))}
+.row .th{flex:none;width:200px;height:100px;display:flex;align-items:flex-end;justify-content:center;direction:ltr}
+.row .th img{display:block}
+.row .th img + img{margin-left:-16px}
 </style></head><body><div class="c">
   @@TOP@@
   <h1>מה נגמר <span>החודש?</span></h1>
@@ -299,16 +281,11 @@ h1 span{color:#639C7D}
 
 
 def checklist_post():
-    rows, scales = [], {}
-    for text, name in LIST:
-        nw, nh = native(name)
-        k = min(THUMB[0] / nw, THUMB[1] / nh)
-        scales[name] = {"scale": round(k, 3)}
-        rows.append(f'<div class="row"><div class="ck">{CHECK}</div><span>{text}</span>'
-                    f'<div class="th"><img src="{photo(name)}" style="height:{round(nh * k)}px">'
-                    f'</div></div>')
+    rows = "".join(f'<div class="row"><div class="ck">{CHECK}</div><span>{text}</span><div class="th">'
+                   + "".join(f'<img src="{cut(n)}" style="height:{h}px">' for n, h in items.items()) + "</div></div>"
+                   for text, items in LIST)
     w, h = SIZES["feed"]
-    return fill(LIST_POST, w=w, h=h, logo=data_uri(LOGO), rows="".join(rows)), scales
+    return fill(LIST_POST, w=w, h=h, logo=data_uri(LOGO), rows=rows), {}
 
 
 # How to order, in the three steps it takes. Each step shows its own object - the message
@@ -316,7 +293,7 @@ def checklist_post():
 STEPS = [("שולחים מה צריך", "בוואטסאפ, או מסמנים בקטלוג באתר", "message"),
          ("מקבלים הצעת מחיר", "על כל ההזמנה, מספק אחד", "quote"),
          ("ההזמנה מגיעה אליכם", "לעסקים ולמוסדות, מיבנה ועד רעננה", "carton")]
-CARTON_W = 150
+CARTON_W = 158
 TICKS = ('<svg viewBox="0 0 22 14" fill="none" stroke="currentColor" stroke-width="2.2" '
          'stroke-linecap="round" stroke-linejoin="round"><path d="M1 8l4 4 8-9"/><path d="M10 12l8-9"/></svg>')
 STEPS_POST = (HEAD + BASE + POST_CSS + """
@@ -336,7 +313,7 @@ h1 span{display:block;color:#639C7D}
 .say span{display:block;font-weight:500;font-size:29px;color:#4A6B5A;margin-top:8px}
 .vis{flex:none;width:170px;height:170px;border-radius:24px;background:#E2EFE6;display:flex;
   align-items:center;justify-content:center}
-.vis img{display:block;filter:drop-shadow(0 8px 10px rgba(14,32,54,.18))}
+.vis img{display:block}
 .msg{position:relative;width:118px;height:88px;background:#fff;border-radius:18px 4px 18px 18px;
   transform:rotate(4deg);box-shadow:0 8px 16px rgba(14,32,54,.14);padding:17px 14px 0;display:flex;
   flex-direction:column;gap:9px}
@@ -362,14 +339,13 @@ def steps_post():
         "message": f'<div class="msg"><i></i><i class="short"></i><i class="short"></i>{TICKS}</div>',
         "quote": ('<div class="doc"><i class="band"></i><i></i><i class="short"></i><i></i>'
                   '<i class="short"></i><i class="total"></i></div>'),
-        "carton": f'<img src="{photo("carton")}" style="width:{CARTON_W}px">',
+        "carton": f'<img src="{cut("carton")}" style="width:{CARTON_W}px">',
     }
     steps = "".join(f'<div class="step"><div class="num">{n}</div><div class="say"><b>{title}</b>'
                     f'<span>{sub}</span></div><div class="vis">{visuals[v]}</div></div>'
                     for n, (title, sub, v) in enumerate(STEPS, 1))
     w, h = SIZES["feed"]
-    scales = {"carton": {"scale": round(CARTON_W / native("carton")[0], 3)}}
-    return fill(STEPS_POST, w=w, h=h, logo=data_uri(LOGO), steps=steps), scales
+    return fill(STEPS_POST, w=w, h=h, logo=data_uri(LOGO), steps=steps), {}
 
 
 # Where the orders go: the places the site names, from Yavne to Ra'anana, at their real
@@ -482,8 +458,6 @@ POSTS = {"post_order": order_post, "post_checklist": checklist_post,
 
 # Desktop shows the whole 1640px cover; phones show only the centre ~1100px, so the
 # statement and the products both sit inside x=270..1370.
-COVER_MIX = [("p5012", 150), ("jet", 175), ("kh7", 185), ("a4", 165), ("cup500", 130),
-             ("bags_branded", 170)]
 COVER = HEAD + BASE + """
 .c{position:relative;width:1640px;height:624px;overflow:hidden;font-family:Heebo,sans-serif;
   background:#F3F7F4;color:#1A4231}
@@ -493,18 +467,14 @@ COVER = HEAD + BASE + """
 h1{font-weight:900;font-size:50px;line-height:1.06;letter-spacing:-1.2px}
 h1 span{display:block;color:#639C7D}
 .sub{font-size:25px;font-weight:500;color:#3B5547;margin-top:16px}
-.card{position:absolute;left:270px;top:162px;width:540px;height:300px;background:#fff;border-radius:28px;
-  box-shadow:0 2px 0 #E1EAE4,0 18px 40px rgba(26,66,49,.08);display:flex;align-items:flex-end;
-  justify-content:center;padding:0 24px 34px}
-.card img{display:block;filter:drop-shadow(0 8px 10px rgba(14,32,54,.18))}
-.card img + img{margin-inline-start:-18px}
+.mix{position:absolute;left:276px;top:160px;width:608px;display:block}
 </style></head><body><div class="c">
   <div class="txt">
     <img class="logo" src="@@LOGO@@">
     <h1>ספק אחד<span>לכל מה שהעסק צריך.</span></h1>
     <div class="sub">נייר · חד פעמי · ניקיון · שקיות · ציוד משרדי</div>
   </div>
-  <div class="card">@@GROUP@@</div>
+  <img class="mix" src="@@GROUP@@">
 </div></body></html>"""
 
 PROFILE = """<!doctype html><html><head><meta charset="utf-8"><style>
@@ -519,7 +489,8 @@ html,body{width:720px;height:720px;overflow:hidden;background:#fff}
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    report = {}
+    report = json.loads(REPORT.read_text()) if REPORT.exists() else {}
+    wanted = lambda n: len(sys.argv) < 2 or n in sys.argv[1:]
 
     def shoot(html, name, w, h, scales):
         # wait_ms: Heebo and Assistant come from Google Fonts and land after the load event.
@@ -528,16 +499,17 @@ def main():
         print(f"{name:22s} {w}x{h}")
 
     for fmt, (w, h) in SIZES.items():
-        for name in ADS:
+        for name in filter(wanted, ADS):
             html, scales = page(name, fmt)
             shoot(html, f"{name}_{fmt}.png", w, h, scales)
-    for name, build_post in POSTS.items():
+    for name, build_post in ((n, b) for n, b in POSTS.items() if wanted(n)):
         html, scales = build_post()
         shoot(html, f"{name}.png", *SIZES["feed"], scales)
 
-    mix, scales = group(COVER_MIX, 492, overlap=18)
-    shoot(fill(COVER, w=1640, h=624, logo=data_uri(LOGO), group=mix), "cover.png", 1640, 624, scales)
-    shoot(fill(PROFILE, logo=data_uri(LOGO)), "profile.png", 720, 720, {})
+    if wanted("cover"):
+        shoot(fill(COVER, w=1640, h=624, logo=data_uri(LOGO), group=cut("order")), "cover.png", 1640, 624, {})
+    if wanted("profile"):
+        shoot(fill(PROFILE, logo=data_uri(LOGO)), "profile.png", 720, 720, {})
     REPORT.write_text(json.dumps(report, indent=2, ensure_ascii=False))
 
 

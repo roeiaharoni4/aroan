@@ -62,6 +62,20 @@
   .notice.bad { background: var(--danger-bg); color: var(--danger); }
   .notice.ok { background: var(--primary-light); color: var(--primary-dark); }
   .notice ul { margin: 4px 0 0; padding-inline-start: 18px; }
+  .link:disabled { opacity: .5; cursor: not-allowed; }
+  .stores h3 { margin: 20px 0 6px; font-size: 1rem; color: var(--primary-dark); }
+  .store { border: 1px solid var(--border); border-radius: 6px; margin-bottom: 6px; }
+  .store.bad { border-color: var(--danger); }
+  .store > summary { cursor: pointer; padding: 9px 12px; }
+  .store > summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+  .store > summary > * { margin-inline-end: 10px; unicode-bidi: isolate; }
+  .store[open] > summary { background: var(--primary-light); }
+  .store-name { font-weight: 700; }
+  .store-total { float: left; margin-inline-end: 0; font-variant-numeric: tabular-nums; }
+  .store-body { padding: 10px 12px 14px; }
+  .tag { font-size: .82rem; padding: 1px 8px; border-radius: 999px; }
+  .tag.bad { background: var(--danger-bg); color: var(--danger); }
+  .tag.warn { background: var(--warn-bg); color: var(--warn); }
   .total { text-align: left; font-weight: 700; margin-top: 8px; }
   footer.bar { position: fixed; inset-inline: 0; bottom: 0; background: #fff; border-top: 1px solid var(--border); padding: 12px 16px; }
   footer.bar .inner { max-width: 1100px; margin: 0 auto; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
@@ -109,12 +123,13 @@
     <h2>הזמנות</h2>
     <div class="drop" id="drop" tabindex="0" role="button" aria-label="בחירת קובצי הזמנה">
       <strong>גוררים לכאן קובצי הזמנה</strong>
-      <span class="muted">או לוחצים לבחירה · אפשר כמה קבצים בבת אחת</span>
+      <span class="muted">הקובץ המרוכז של כל החנויות, או טופס של סניף אחד · או לוחצים לבחירה</span>
     </div>
     <input type="file" id="order-files" accept=".xlsx,.xls" multiple hidden>
     <ol class="steps">
       <li>שורה באדום = תיאור שעדיין לא שויך למק״ט בריווחית. בוחרים פעם אחת, והשיוך נשמר.</li>
-      <li>מורידים את הקובץ, ובריווחית: תחזוקה ← יבוא מסמכים/קבלות מתוכנה זרה.</li>
+      <li>מקובץ מרוכז יורד קובץ דחוס (ZIP) ובו קובץ לכל מתחם, עם מסמך נפרד לכל חנות. לקליטת ניסיון: פותחים חנות אחת ולוחצים "הורדת החנות הזו בלבד".</li>
+      <li>מורידים, מחלצים את ה-ZIP, ובריווחית קולטים כל קובץ: תחזוקה ← יבוא מסמכים/קבלות מתוכנה זרה.</li>
     </ol>
   </section>
 

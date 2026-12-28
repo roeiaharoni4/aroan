@@ -49,6 +49,7 @@ def labels():
           '<div class="a" style="left:28px;right:28px;bottom:22px;color:#fff;font-weight:600;font-size:30px;display:flex;justify-content:space-between"><span>לניקוי כללי</span><span dir="ltr">03-6346236</span></div>')
     b += lab(1536, 1233, 512, 384, tb, "border-radius:10px")
     b += lab(1536, 1664, 256, 320, '<div class="a" style="left:0;right:0;bottom:0;height:78px;background:#F5B7C6"></div><div class="a" style="left:0;right:0;top:36px;text-align:center;color:#A3123A;font-weight:900;font-size:80px;line-height:.95;letter-spacing:-.03em">סבון<br>ידיים</div>', "background:#fff;border-radius:26px")
+    b += lab(0, 1792, 1024, 256, f'<img class="a" src="{L}" style="left:50%;top:14px;height:228px;transform:translateX(-50%)">', "")
     # transparent sheet, so the ink of the product shows around the labels
     import subprocess, tempfile
     doc = f'<!doctype html><html dir="rtl"><head><meta charset="utf-8">{plan_dec.FONTS}<style>*{{margin:0;box-sizing:border-box}}html,body{{background:transparent}}body{{width:2048px;height:2048px;position:relative;font-family:Heebo;color:{G}}}.a{{position:absolute}}</style></head><body>{b}</body></html>'

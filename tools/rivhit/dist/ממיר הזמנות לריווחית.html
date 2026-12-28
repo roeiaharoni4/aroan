@@ -62,6 +62,20 @@
   .notice.bad { background: var(--danger-bg); color: var(--danger); }
   .notice.ok { background: var(--primary-light); color: var(--primary-dark); }
   .notice ul { margin: 4px 0 0; padding-inline-start: 18px; }
+  .link:disabled { opacity: .5; cursor: not-allowed; }
+  .stores h3 { margin: 20px 0 6px; font-size: 1rem; color: var(--primary-dark); }
+  .store { border: 1px solid var(--border); border-radius: 6px; margin-bottom: 6px; }
+  .store.bad { border-color: var(--danger); }
+  .store > summary { cursor: pointer; padding: 9px 12px; }
+  .store > summary:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+  .store > summary > * { margin-inline-end: 10px; unicode-bidi: isolate; }
+  .store[open] > summary { background: var(--primary-light); }
+  .store-name { font-weight: 700; }
+  .store-total { float: left; margin-inline-end: 0; font-variant-numeric: tabular-nums; }
+  .store-body { padding: 10px 12px 14px; }
+  .tag { font-size: .82rem; padding: 1px 8px; border-radius: 999px; }
+  .tag.bad { background: var(--danger-bg); color: var(--danger); }
+  .tag.warn { background: var(--warn-bg); color: var(--warn); }
   .total { text-align: left; font-weight: 700; margin-top: 8px; }
   footer.bar { position: fixed; inset-inline: 0; bottom: 0; background: #fff; border-top: 1px solid var(--border); padding: 12px 16px; }
   footer.bar .inner { max-width: 1100px; margin: 0 auto; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
@@ -109,12 +123,13 @@
     <h2>הזמנות</h2>
     <div class="drop" id="drop" tabindex="0" role="button" aria-label="בחירת קובצי הזמנה">
       <strong>גוררים לכאן קובצי הזמנה</strong>
-      <span class="muted">או לוחצים לבחירה · אפשר כמה קבצים בבת אחת</span>
+      <span class="muted">הקובץ המרוכז של כל החנויות, או טופס של סניף אחד · או לוחצים לבחירה</span>
     </div>
     <input type="file" id="order-files" accept=".xlsx,.xls" multiple hidden>
     <ol class="steps">
       <li>שורה באדום = תיאור שעדיין לא שויך למק״ט בריווחית. בוחרים פעם אחת, והשיוך נשמר.</li>
-      <li>מורידים את הקובץ, ובריווחית: תחזוקה ← יבוא מסמכים/קבלות מתוכנה זרה.</li>
+      <li>מקובץ מרוכז יורד קובץ דחוס (ZIP) ובו קובץ לכל מתחם, עם מסמך נפרד לכל חנות. לקליטת ניסיון: פותחים חנות אחת ולוחצים "הורדת החנות הזו בלבד".</li>
+      <li>מורידים, מחלצים את ה-ZIP, ובריווחית קולטים כל קובץ: תחזוקה ← יבוא מסמכים/קבלות מתוכנה זרה.</li>
     </ol>
   </section>
 
@@ -159,7 +174,7 @@ t.sheetStubs=true}if(t.type=="array"){t.type="binary";var a=xk(e,t);t.type="arra
 
 </script>
 <script>
-window.RIVHIT_MAPPING = {"customer": {"no": "", "name": ""}, "map": [{"desc": "נייר ניגוב ידיים צץ רץ 4000 מגבות ידיים  שניב", "code": "P101", "name": "צץ רץ 4000 יח'"}, {"desc": "מים מזוקקים - 4 ליטר", "code": "693", "name": "מים מזוקקים 4 ליטר"}, {"desc": "נייר תעשייתי 1200 מיוחד צר", "code": "1612", "name": "גליל תעשייתי תאית חד שכבתי 5012"}, {"desc": "נייר טואלט 50 מטר (36 גלילים)", "code": "p163", "name": "נייר טואלט דחוס 50/36 תאית"}, {"desc": "מגבונים לחים", "code": "P1272", "name": "מגבונים לחים 72 יח'"}, {"desc": "מטליות נשלפות בדלי לניקוי - 1/400", "code": "1613", "name": "מגבונים בדלי ארוכים במיוחד 20/35"}, {"desc": "רולר להסרת אבק ושערות מהבגדים", "code": "834", "name": "רולר דביק לבגדים"}, {"desc": "סחבה לניקוי הרצפה(לבנה)", "code": "E300", "name": "סחבה לבנה 50/70"}, {"desc": "מטלית מיקרופייבר לשיש(5 יחידות)", "code": "E403", "name": "מטליות מקרופייבר חמישייה"}, {"desc": "סחבה לרצפה מיקרופייבר", "code": "E399", "name": "סחבה מיקרופייבר"}, {"desc": "אקונומיקה 4 ליטר ריחנית איכותית(לבנה)", "code": "C201", "name": "אקונומיקה ריחנית 4 ליטר"}, {"desc": "שמפו רצפות 4 ליטר ריחני", "code": "C203", "name": "שמפו רצפות 4 ליטר"}, {"desc": "חומר לניקוי פרקט 1.25 יעקובי", "code": "778", "name": "נוזל פרקט HEPI 1.25"}, {"desc": "נוזל לניקוי והברקת חלונות שפריצר ראש בודד", "code": "C208", "name": "נוזל חלונות 1 ליטר מתז"}, {"desc": "מטהר אויר לבנדר", "code": "C212", "name": "מטהר אויר"}, {"desc": "נוזל כלים 4 ליטר", "code": "C214", "name": "נוזל כלים 4 ליטר"}, {"desc": "ג'ל חיטוי לאסלה", "code": "C210-3", "name": "ג'ל אסלה"}, {"desc": "סבון ידיים \"עונג\" 4 ליטר", "code": "C207", "name": "סבון ידיים נוזלי 4 ליטר"}, {"desc": "כפפות לטקס 100 יח\" M עם אבקה", "code": "E400M", "name": "כפפות ניטריל M"}, {"desc": "מטאטא רגיל ראש+מקל", "code": "E318-1", "name": "מטאטא +מקל"}, {"desc": "מגב פלסטיק+ מקל", "code": "E322-1", "name": "מגב + מקל"}, {"desc": "יעה מתקפל+מוט", "code": "E327", "name": "יעה +מוט מתקפל"}, {"desc": "דלי שחור בניין עם ידית", "code": "E325", "name": "דלי 10 ליטר שחור"}, {"desc": "כרית ספוג יפנית לכלים  (שישייה)", "code": "E336-2", "name": "כרית יפנית שישיה"}, {"desc": "מברשת אסלה עם בית(סט שירותים עגול)", "code": "E340", "name": "מברשת אסלה +מתקן"}, {"desc": "ספוג הפלא", "code": "E397", "name": "ספוג פלא"}, {"desc": "אשפתון שקיות שקופות לפחים משרדיים", "code": "B108", "name": "אשפתון 50/70 HD שטוח 50 יח'"}, {"desc": "שקיות אשפה גדולות 75-88 צבע שחור", "code": "B110", "name": "גליל ניילון שחור 75/85 25 יח'"}, {"desc": "שרוול כוסות קרות - 100 יח' בשרוול", "code": "H801-1", "name": "כוס פלסטיק חד פעמי שרוול 100 יח'"}, {"desc": "שרוול כוסות חמות - 50 יח' בשרוול", "code": "1305", "name": "כוס נייר 50 יח' 8B"}, {"desc": "שרוול כוסות אספרסו - 50 יח' בשרוול", "code": "944", "name": "כוס נייר אספרסו 50 יח'"}, {"desc": "כפיות פלסטיק חד פעמי 100 יח'", "code": "H804", "name": "כפית פלסטיק 100 יח'"}, {"desc": "כפות פלסטיק חד פעמיים  100 יח`", "code": "H805", "name": "כף פלסטיק 100 יח'"}, {"desc": "מזלגות פלסטיק חד פעמיים 100 י'ח", "code": "H807", "name": "מזלג פלסטיק 100 יח'"}, {"desc": "סכינים פלסטיק חד פעמיים 100 י'ח", "code": "H806", "name": "סכין פלסטיק 100 יח'"}, {"desc": "צלחות חד פעמיות גדולות 50 יח'", "code": "H809", "name": "צלחת גדולה 50 יח'"}]};
+window.RIVHIT_MAPPING = {"customer": {"no": "", "name": ""}, "branches": [{"name": "פקטורי באר שבע / לולולמון באר שבע / סקימס באר שבע", "short": "פקטורי/לולולמון/סקימס באר שבע"}, {"name": "נתניה פקטורי 54 / סקימס נתניה / לולומון נתניה", "short": "פקטורי 54/סקימס/לולומון נתניה"}, {"name": "אמור נשים / אמור גברים 1 / אמור גברים 2", "short": "אמור נשים / גברים 1 / גברים 2"}], "map": [{"desc": "נייר ניגוב ידיים צץ רץ 4000 מגבות ידיים  שניב", "code": "P101", "name": "צץ רץ 4000 יח'"}, {"desc": "מים מזוקקים - 4 ליטר", "code": "693", "name": "מים מזוקקים 4 ליטר"}, {"desc": "נייר תעשייתי 1200 מיוחד צר", "code": "1612", "name": "גליל תעשייתי תאית חד שכבתי 5012"}, {"desc": "נייר טואלט 50 מטר (36 גלילים)", "code": "p163", "name": "נייר טואלט דחוס 50/36 תאית"}, {"desc": "מגבונים לחים", "code": "P1272", "name": "מגבונים לחים 72 יח'"}, {"desc": "מטליות נשלפות בדלי לניקוי - 1/400", "code": "1613", "name": "מגבונים בדלי ארוכים במיוחד 20/35"}, {"desc": "רולר להסרת אבק ושערות מהבגדים", "code": "834", "name": "רולר דביק לבגדים"}, {"desc": "סחבה לניקוי הרצפה(לבנה)", "code": "E300", "name": "סחבה לבנה 50/70"}, {"desc": "מטלית מיקרופייבר לשיש(5 יחידות)", "code": "E403", "name": "מטליות מקרופייבר חמישייה"}, {"desc": "סחבה לרצפה מיקרופייבר", "code": "E399", "name": "סחבה מיקרופייבר"}, {"desc": "אקונומיקה 4 ליטר ריחנית איכותית(לבנה)", "code": "C201", "name": "אקונומיקה ריחנית 4 ליטר"}, {"desc": "שמפו רצפות 4 ליטר ריחני", "code": "C203", "name": "שמפו רצפות 4 ליטר"}, {"desc": "חומר לניקוי פרקט 1.25 יעקובי", "code": "778", "name": "נוזל פרקט HEPI 1.25"}, {"desc": "נוזל לניקוי והברקת חלונות שפריצר ראש בודד", "code": "C208", "name": "נוזל חלונות 1 ליטר מתז"}, {"desc": "מטהר אויר לבנדר", "code": "C212", "name": "מטהר אויר"}, {"desc": "נוזל כלים 4 ליטר", "code": "C214", "name": "נוזל כלים 4 ליטר"}, {"desc": "ג'ל חיטוי לאסלה", "code": "C210-3", "name": "ג'ל אסלה"}, {"desc": "סבון ידיים \"עונג\" 4 ליטר", "code": "C207", "name": "סבון ידיים נוזלי 4 ליטר"}, {"desc": "כפפות לטקס 100 יח\" M עם אבקה", "code": "E400M", "name": "כפפות ניטריל M"}, {"desc": "מטאטא רגיל ראש+מקל", "code": "E318-1", "name": "מטאטא +מקל"}, {"desc": "מגב פלסטיק+ מקל", "code": "E322-1", "name": "מגב + מקל"}, {"desc": "יעה מתקפל+מוט", "code": "E327", "name": "יעה +מוט מתקפל"}, {"desc": "דלי שחור בניין עם ידית", "code": "E325", "name": "דלי 10 ליטר שחור"}, {"desc": "כרית ספוג יפנית לכלים  (שישייה)", "code": "E336-2", "name": "כרית יפנית שישיה"}, {"desc": "מברשת אסלה עם בית(סט שירותים עגול)", "code": "E340", "name": "מברשת אסלה +מתקן"}, {"desc": "ספוג הפלא", "code": "E397", "name": "ספוג פלא"}, {"desc": "אשפתון שקיות שקופות לפחים משרדיים", "code": "B108", "name": "אשפתון 50/70 HD שטוח 50 יח'"}, {"desc": "שקיות אשפה גדולות 75-88 צבע שחור", "code": "B110", "name": "גליל ניילון שחור 75/85 25 יח'"}, {"desc": "שרוול כוסות קרות - 100 יח' בשרוול", "code": "H801-1", "name": "כוס פלסטיק חד פעמי שרוול 100 יח'"}, {"desc": "שרוול כוסות חמות - 50 יח' בשרוול", "code": "1305", "name": "כוס נייר 50 יח' 8B"}, {"desc": "שרוול כוסות אספרסו - 50 יח' בשרוול", "code": "944", "name": "כוס נייר אספרסו 50 יח'"}, {"desc": "כפיות פלסטיק חד פעמי 100 יח'", "code": "H804", "name": "כפית פלסטיק 100 יח'"}, {"desc": "כפות פלסטיק חד פעמיים  100 יח`", "code": "H805", "name": "כף פלסטיק 100 יח'"}, {"desc": "מזלגות פלסטיק חד פעמיים 100 י'ח", "code": "H807", "name": "מזלג פלסטיק 100 יח'"}, {"desc": "סכינים פלסטיק חד פעמיים 100 י'ח", "code": "H806", "name": "סכין פלסטיק 100 יח'"}, {"desc": "צלחות חד פעמיות גדולות 50 יח'", "code": "H809", "name": "צלחת גדולה 50 יח'"}]};
 </script>
 <script>
 /**
@@ -746,6 +761,273 @@ window.RIVHIT_MAPPING = {"customer": {"no": "", "name": ""}, "map": [{"desc": "�
 </script>
 <script>
 /**
+ * ממיר הזמנות לריווחית — קובץ מרוכז: כל החנויות בגיליון אחד, עם עמודת "שם חנות".
+ * קובץ בלי עמודה כזאת נקרא כמו קודם (order-form.js): קובץ = הזמנה אחת.
+ */
+(function (root, factory) {
+  var node = typeof module === 'object' && module.exports;
+  var api = factory(node
+    ? Object.assign({}, require('./text.js'), require('./order-form.js'), require('./rivhit-file.js'))
+    : root.RivhitCore);
+  if (node) module.exports = api;
+  else root.RivhitCore = Object.assign(root.RivhitCore || {}, api);
+})(typeof globalThis !== 'undefined' ? globalThis : this, function (C) {
+  'use strict';
+
+  var TOTAL_RE = /^(סה"?כ|סך)/;
+  var GRAND_RE = /^(סה"?כ|סך)\s*(ה?כללי|הכל|הכול)?$/;
+  var STREET_MAX = 30;
+
+  function cellText(v) { return typeof v === 'string' ? C.normalizeText(v) : ''; }
+  function round2(n) { return Math.round(n * 100) / 100; }
+
+  // כותרת של גיליון מרוכז (מחיר + כמות + שם חנות) ⇒ אינדקסי העמודות, אחרת null
+  function findBatchHeader(row) {
+    var base = C.findHeader(row);
+    if (!base) return null;
+    var texts = row.map(cellText);
+    function find(re) {
+      for (var i = 0; i < texts.length; i++) {
+        if (i !== base.qty && i !== base.price && i !== base.note && re.test(texts[i])) return i;
+      }
+      return -1;
+    }
+    var cols = {
+      store: find(/^(שם )?ה?(חנות|סניף)$/), complex: find(/^(שם )?ה?מתחם$/), desc: find(/תי?אור|פריט|מוצר/),
+      sum: find(TOTAL_RE), qty: base.qty, price: base.price, note: base.note
+    };
+    return cols.store < 0 || cols.desc < 0 ? null : cols;
+  }
+
+  // שורות של גיליון אחד, לפי חנות. cols — לגיליון חנות שאין בו שורת כותרת.
+  function readSheet(sheet, cols, warnings) {
+    var stores = [], byKey = {}, last = '', lastComplex = '';
+    var group = { qty: 0, sum: 0 }, all = { qty: 0, sum: 0 };
+
+    function compare(label, got, row) {
+      var qty = C.toNumber(row[cols.qty]);
+      var sum = cols.sum >= 0 ? C.toNumber(row[cols.sum]) : null;
+      if (typeof qty === 'number' && !isNaN(qty) && Math.abs(qty - got.qty) > 0.001) {
+        warnings.push(label + ': בקובץ רשומה כמות ' + C.formatNumber(qty) + ', ובשורות יש ' + C.formatNumber(got.qty));
+      }
+      if (typeof sum === 'number' && !isNaN(sum) && Math.abs(sum - got.sum) > 0.011) {
+        warnings.push(label + ': בקובץ רשום ' + round2(sum).toFixed(2) + ' ₪, ולפי השורות יוצא ' + round2(got.sum).toFixed(2) + ' ₪');
+      }
+    }
+
+    (sheet.rows || []).forEach(function (row, r) {
+      if (!row) return;
+      var header = findBatchHeader(row);
+      if (header) { cols = header; return; }
+      if (!cols) return;
+      var store = C.normalizeText(row[cols.store]);
+      var complex = cols.complex >= 0 ? C.normalizeText(row[cols.complex]) : '';
+      var desc = C.normalizeText(row[cols.desc]);
+      var label = [store, complex, desc].filter(function (t) { return TOTAL_RE.test(t); })[0];
+      if (label) {
+        if (GRAND_RE.test(label)) compare('סה"כ כללי', all, row);
+        else compare(label, group, row);
+        group = { qty: 0, sum: 0 };
+        last = lastComplex = '';
+        return;
+      }
+      // תא ממוזג: שם החנות כתוב רק בשורה הראשונה שלה
+      if (store) { last = store; lastComplex = complex; }
+      var qty = C.toNumber(row[cols.qty]);
+      if (qty === null || qty === 0) return;
+      var price = C.toNumber(row[cols.price]);
+      if (!desc) {
+        warnings.push('גיליון "' + sheet.name + '", שורה ' + ((sheet.firstRow || 1) + r) + ': יש כמות בלי תיאור פריט — השורה לא נכנסה');
+        return;
+      }
+      var key = C.descKey(last);
+      if (!byKey[key]) {
+        byKey[key] = { branch: last, complex: lastComplex, lines: [] };
+        stores.push(byKey[key]);
+      }
+      byKey[key].lines.push({
+        sheet: sheet.name || '', row: (sheet.firstRow || 1) + r, desc: desc,
+        qty: qty, qtyText: C.normalizeText(row[cols.qty]), price: price,
+        note: cols.note >= 0 ? C.normalizeText(row[cols.note]) : ''
+      });
+      [group, all].forEach(function (g) {
+        if (!isNaN(qty)) g.qty += qty;
+        if (!isNaN(qty) && typeof price === 'number' && !isNaN(price)) g.sum += qty * price;
+      });
+    });
+    return stores;
+  }
+
+  function signature(store) {
+    return store.lines.map(function (l) { return C.descKey(l.desc) + '|' + l.qty + '|' + l.price; }).sort().join('\n');
+  }
+
+  // קובץ הזמנה ⇒ {batch, orders: [{branch, complex, lines}], warnings}
+  function parseOrderFile(sheets, fileName) {
+    sheets = sheets || [];
+    var main = null, mainCols = null, mainStores = [], mainWarnings = [];
+    sheets.forEach(function (s) {
+      var cols = null;
+      (s.rows || []).some(function (row) { cols = findBatchHeader(row); return !!cols; });
+      if (!cols) return;
+      var w = [], stores = readSheet(s, null, w);
+      if (!main || stores.length > mainStores.length) {
+        main = s; mainCols = cols; mainStores = stores; mainWarnings = w;
+      }
+    });
+    if (!main) {
+      return {
+        batch: false, warnings: [],
+        orders: [{ branch: C.branchFromFilename(fileName), complex: '', lines: C.parseWorkbook(sheets) }]
+      };
+    }
+
+    var orders = mainStores.slice(), warnings = mainWarnings, byKey = {};
+    orders.forEach(function (o) { byKey[C.descKey(o.branch)] = o; });
+    sheets.forEach(function (s) {
+      if (s === main) return;
+      // גיליונות סיכום: יש בהם כותרת, אבל בלי עמודת חנות
+      var hasOther = (s.rows || []).some(function (row) {
+        return row && !findBatchHeader(row) && row.some(function (c) { return cellText(c).indexOf('כמות') === 0; });
+      });
+      if (hasOther) return;
+      readSheet(s, mainCols, []).forEach(function (st) {
+        if (!st.branch) return;
+        var same = byKey[C.descKey(st.branch)];
+        if (!same) {
+          byKey[C.descKey(st.branch)] = st;
+          orders.push(st);
+          warnings.push('החנות "' + st.branch + '" מופיעה רק בגיליון "' + s.name + '" ולא בגיליון המרוכז — היא נוספה');
+        } else if (signature(same) !== signature(st)) {
+          warnings.push('החנות "' + st.branch + '": השורות בגיליון "' + s.name + '" שונות מהגיליון המרוכז. נלקח הגיליון המרוכז');
+        }
+      });
+    });
+    return { batch: true, orders: orders, warnings: warnings };
+  }
+
+  // שמות ארוכים מ-30 תווים (שדה הרחוב בריווחית) ⇒ הקיצור שהוגדר ב-mapping.json
+  function shortBranch(name, list) {
+    var key = C.descKey(name);
+    var hit = (list || []).filter(function (e) { return C.descKey(e.name) === key; })[0];
+    return hit ? hit.short : name;
+  }
+
+  // מה ייכנס למסמך כשהשם ארוך מדי, או '' כשהוא נכנס כולו
+  function cutBranch(name) {
+    var n = C.normalizeText(name);
+    return n.length > STREET_MAX ? n.slice(0, STREET_MAX) : '';
+  }
+
+  // קובץ מרוכז הוא עשרות מסמכים, והמספר הפנימי הרגיל נגמר אחרי 99 ביום. מהמסמך ה-100
+  // היום בשנה (001–366) מקבל תוספת 400 — טווח שאינו בשימוש — ויש מקום לעוד 99.
+  function nextDocNo(counter, today) {
+    var first = C.nextInternalNo(null, today);
+    var day = first.counter.day;
+    if (!counter || counter.day !== day || counter.n < 99) return C.nextInternalNo(counter, today);
+    var n = counter.n + 1;
+    if (n > 198) throw new Error('הופקו היום 198 מסמכים — אין מספר פנימי פנוי עד מחר');
+    return { no: String(Number(day) + 400) + C.pad2(n - 99), counter: { day: day, n: n } };
+  }
+
+  // הזמנות מקובץ מרוכז ⇒ קובץ קליטה לכל מתחם, לפי סדר ההופעה: [{name, orders}].
+  // הזמנה מטופס של סניף אחד (בלי batch) מקבלת קובץ משלה. אותו מתחם משני קבצים מרוכזים — לא מתערבב.
+  function groupByComplex(orders) {
+    var groups = [], byKey = {}, used = {};
+    orders.forEach(function (o, i) {
+      var key = o.batch ? 'b' + o.batch + '|' + C.descKey(o.complex) : 'o' + i;
+      if (!byKey[key]) {
+        byKey[key] = { title: o.batch ? o.complex || 'בלי מתחם' : o.branch, batch: !!o.batch, orders: [] };
+        groups.push(byKey[key]);
+      }
+      byKey[key].orders.push(o);
+    });
+    return groups.map(function (g) {
+      var n = g.orders.length;
+      var title = g.batch ? g.title + ' - ' + (n === 1 ? 'חנות אחת' : n + ' חנויות') : g.title;
+      var base = C.outputFileName([title], 'הזמנה').slice(0, -4), name = base;
+      // Windows לא מבדיל בין אותיות גדולות לקטנות
+      for (var k = 2; used[name.toLowerCase()]; k++) name = base + ' (' + k + ')';
+      used[name.toLowerCase()] = true;
+      return { name: name + '.txt', orders: g.orders };
+    });
+  }
+
+  return {
+    groupByComplex: groupByComplex,
+    parseOrderFile: parseOrderFile,
+    shortBranch: shortBranch,
+    cutBranch: cutBranch,
+    nextDocNo: nextDocNo
+  };
+});
+
+</script>
+<script>
+/**
+ * ממיר הזמנות לריווחית — קובץ ZIP בלי ספרייה חיצונית.
+ * הקבצים נשמרים בלי כיווץ (הם קטנים), ושמות בעברית מסומנים כ-UTF-8 כדי ש-Windows יציג אותם נכון.
+ */
+(function (root, factory) {
+  var api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.RivhitCore = Object.assign(root.RivhitCore || {}, api);
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  function crc32(bytes) {
+    var c = 0xFFFFFFFF;
+    for (var i = 0; i < bytes.length; i++) {
+      c ^= bytes[i];
+      for (var k = 0; k < 8; k++) c = (c >>> 1) ^ (c & 1 ? 0xEDB88320 : 0);
+    }
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+
+  // files = [{name, bytes: Uint8Array}], when = Date ⇒ Uint8Array של קובץ ה-ZIP
+  function buildZip(files, when) {
+    var time = (when.getHours() << 11) | (when.getMinutes() << 5) | (when.getSeconds() >> 1);
+    var date = ((when.getFullYear() - 1980) << 9) | ((when.getMonth() + 1) << 5) | when.getDate();
+    var parts = [], central = [], offset = 0, centralSize = 0;
+
+    // values = [[גודל בבייטים, ערך], ...]
+    function header(values) {
+      var size = values.reduce(function (s, v) { return s + v[0]; }, 0);
+      var out = new Uint8Array(size), view = new DataView(out.buffer), at = 0;
+      values.forEach(function (v) {
+        if (v[0] === 2) view.setUint16(at, v[1], true);
+        else view.setUint32(at, v[1], true);
+        at += v[0];
+      });
+      return out;
+    }
+
+    files.forEach(function (f) {
+      var name = new TextEncoder().encode(f.name), size = f.bytes.length;
+      // גרסה, דגל 0x0800 (שם ב-UTF-8), שיטה 0 (בלי כיווץ), שעה, תאריך, CRC, גדלים, אורך השם, extra
+      var common = [[2, 20], [2, 0x0800], [2, 0], [2, time], [2, date], [4, crc32(f.bytes)],
+        [4, size], [4, size], [2, name.length], [2, 0]];
+      var local = header([[4, 0x04034b50]].concat(common));
+      parts.push(local, name, f.bytes);
+      var entry = header([[4, 0x02014b50], [2, 20]].concat(common, [[2, 0], [2, 0], [2, 0], [4, 0], [4, offset]]));
+      central.push(entry, name);
+      centralSize += entry.length + name.length;
+      offset += local.length + name.length + size;
+    });
+
+    var end = header([[4, 0x06054b50], [2, 0], [2, 0], [2, files.length], [2, files.length],
+      [4, centralSize], [4, offset], [2, 0]]);
+    var all = parts.concat(central, [end]), zip = new Uint8Array(offset + centralSize + end.length), pos = 0;
+    all.forEach(function (p) { zip.set(p, pos); pos += p.length; });
+    return zip;
+  }
+
+  return { buildZip: buildZip };
+});
+
+</script>
+<script>
+/**
  * ממיר הזמנות לריווחית — המסך.
  * תלוי ב-XLSX (SheetJS), ב-RivhitCore (src/*.js) וב-window.RIVHIT_MAPPING (mapping.json).
  * הכל רץ בדפדפן; שום קובץ לא נשלח לרשת.
@@ -761,6 +1043,9 @@ window.RIVHIT_MAPPING = {"customer": {"no": "", "name": ""}, "map": [{"desc": "�
 
   var state = loadState();
   var orders = [];     // {id, fileName, branch, date, lines} או {id, fileName, error}
+                       // הזמנה מקובץ מרוכז: גם batch (מזהה הקובץ), complex, fullName
+  var batches = {};    // מזהה קובץ מרוכז ⇒ {id, fileName, name, warnings, date}
+  var opened = {};     // הזמנות מקובץ מרוכז שהשורות שלהן פתוחות
   var editing = {};    // מפתח תיאור ⇒ true כשלוחצים "שנה" על שיוך קיים
   var nextId = 1;
   var toastTimer;
@@ -876,15 +1161,25 @@ window.RIVHIT_MAPPING = {"customer": {"no": "", "name": ""}, "map": [{"desc": "�
     if (!files.length) return;
     Promise.all(files.map(function (file) {
       return readWorkbook(file).then(function (sheets) {
-        return {
-          id: nextId++, fileName: file.name, branch: C.branchFromFilename(file.name),
-          date: C.isoDate(new Date()), lines: C.parseWorkbook(sheets)
-        };
-      }, function (err) {
+        var res = C.parseOrderFile(sheets, file.name), today = C.isoDate(new Date()), batch = null;
+        if (res.batch) {
+          batch = nextId++;
+          batches[batch] = {
+            id: batch, fileName: file.name, name: C.branchFromFilename(file.name), warnings: res.warnings, date: today
+          };
+          if (!res.orders.length) return { id: nextId++, fileName: file.name, error: 'לא נמצאו בקובץ חנויות עם כמויות' };
+        }
+        return res.orders.map(function (o) {
+          return {
+            id: nextId++, fileName: file.name, date: today, lines: o.lines, batch: batch, complex: o.complex,
+            branch: C.shortBranch(o.branch, BUILT_IN.branches), fullName: o.branch
+          };
+        });
+      }).catch(function (err) {
         return { id: nextId++, fileName: file.name, error: 'לא ניתן לקרוא את הקובץ (' + ((err && err.message) || err) + ')' };
       });
     })).then(function (added) {
-      orders = orders.concat(added);
+      added.forEach(function (a) { orders = orders.concat(a); });
       $('result').innerHTML = '';
       render();
     });
@@ -987,29 +1282,52 @@ window.RIVHIT_MAPPING = {"customer": {"no": "", "name": ""}, "map": [{"desc": "�
 
   // ---------- הפקה ----------
 
-  function generate() {
-    var ready = orders.filter(function (o) { return !o.error; });
-    if (!ready.length || C.validateSettings(settings()).length) return;
-    var map = currentMap(), by = itemsIndex();
-    var resolved = ready.map(function (o) { return resolvedOrder(o, map, by); });
-    if (resolved.some(function (r) { return orderProblems(r).length; })) return;
+  // only — מזהה של הזמנה אחת ("הורדת החנות הזו בלבד"); בלעדיו: כל ההזמנות המוכנות
+  function generate(only) {
+    var list = orders.filter(function (o) { return !o.error && (!only || o.id === only); });
+    if (!list.length || C.validateSettings(settings()).length) return;
+    var map = currentMap(), by = itemsIndex(), chosen = [], resolved = [], skipped = [];
+    list.forEach(function (o) {
+      var r = resolvedOrder(o, map, by);
+      if (orderProblems(r).length) skipped.push(r.branch || o.fileName);
+      else { chosen.push(o); resolved.push(r); }
+    });
+    if (!chosen.length) return;
+    if (skipped.length && !window.confirm(
+      (skipped.length === 1 ? 'הזמנה אחת צריכה תיקון ולא תיכנס לקובץ:' : skipped.length + ' הזמנות צריכות תיקון ולא ייכנסו לקובץ:') +
+      '\n' + skipped.join('\n') + '\n\nהן יישארו על המסך. להוריד קובץ עם ' +
+      (chosen.length === 1 ? 'ההזמנה שמוכנה?' : chosen.length + ' ההזמנות שמוכנות?'))) return;
 
-    var today = new Date(), counter = state.counter, records = [], summary = [];
+    // קובץ מרוכז ⇒ ZIP עם קובץ לכל מתחם. חנות אחת, או טפסים של סניפים ⇒ קובץ אחד כמו קודם
+    var zipped = !only && chosen.some(function (o) { return o.batch; });
+    var groups = zipped ? C.groupByComplex(chosen)
+      : [{ name: C.outputFileName(chosen.map(function (o) { return o.branch; }), 'rivhit-' + stamp(new Date())), orders: chosen }];
+
+    var today = new Date(), counter = state.counter, summary = [], unknown = 0, files;
     try {
-      resolved.forEach(function (r) {
-        var next = C.nextInternalNo(counter, today);
-        counter = next.counter;
-        records = records.concat(C.buildRecords(r, {
-          docType: state.docType, customerNo: state.customerNo, customerName: state.customerName,
-          internalNo: next.no, today: today
-        }));
-        summary.push({ branch: r.branch, no: next.no, lines: r.lines.length, fp: C.orderFingerprint(r) });
+      files = groups.map(function (g) {
+        var records = [];
+        g.orders.forEach(function (o) {
+          var r = resolved[chosen.indexOf(o)];
+          var next = C.nextDocNo(counter, today);
+          counter = next.counter;
+          records = records.concat(C.buildRecords(r, {
+            docType: state.docType, customerNo: state.customerNo, customerName: state.customerName,
+            internalNo: next.no, today: today
+          }));
+          summary.push({ file: g.name, branch: r.branch, no: next.no, lines: r.lines.length, total: orderTotal(r), fp: C.orderFingerprint(r) });
+        });
+        var enc = C.encodeText(C.serialize(records), state.encoding);
+        unknown += enc.unknown;
+        return { name: g.name, bytes: enc.bytes };
       });
     } catch (e) { toast(e.message); return; }
 
-    var enc = C.encodeText(C.serialize(records), state.encoding);
-    var name = C.outputFileName(summary.map(function (s) { return s.branch; }), 'rivhit-' + stamp(today));
-    download(enc.bytes, name);
+    var name = files[0].name;
+    if (zipped) {
+      name = C.outputFileName(fileNameParts(chosen), 'rivhit-' + stamp(today)).replace(/\.txt$/, '.zip');
+      download(C.buildZip(files, today), name);
+    } else download(files[0].bytes, name);
 
     state.counter = counter;
     summary.forEach(function (s) {
@@ -1017,23 +1335,42 @@ window.RIVHIT_MAPPING = {"customer": {"no": "", "name": ""}, "map": [{"desc": "�
     });
     pruneHistory();
     saveState();
-    orders = [];
-    showResult(name, summary, records.length, enc.unknown);
+    orders = orders.filter(function (o) { return chosen.indexOf(o) === -1; });
+    showResult(name, summary, zipped ? files.length : 0, unknown);
     render();
   }
 
-  function showResult(name, summary, lineCount, unknown) {
+  // מה שנכנס לסכום: גם לפני השיוך, כדי שאפשר יהיה להשוות לסה"כ בקובץ של הלקוח
+  function priced(l) { return typeof l.qty === 'number' && l.qty > 0 && typeof l.price === 'number' && l.price >= 0; }
+  function orderTotal(o) {
+    return o.lines.reduce(function (sum, l) { return priced(l) ? sum + l.qty * l.price : sum; }, 0);
+  }
+
+  // שם ה-ZIP: שם הקובץ המרוכז, ולא שמות של עשרות חנויות. חנות אחת מתוכו ⇒ שם החנות
+  function fileNameParts(chosen) {
+    var count = {};
+    chosen.forEach(function (o) { if (o.batch) count[o.batch] = (count[o.batch] || 0) + 1; });
+    return chosen.map(function (o) { return o.batch && count[o.batch] > 1 ? batches[o.batch].name : o.branch; });
+  }
+
+  // fileCount — כמה קבצים יש ב-ZIP; 0 כשירד קובץ אחד רגיל
+  function showResult(name, summary, fileCount, unknown) {
+    var lineCount = summary.reduce(function (n, s) { return n + s.lines; }, 0), lastFile = null;
     var docLabel = C.DOC_TYPES.filter(function (d) { return d.code === state.docType; })[0].label;
     $('result').innerHTML =
       '<section class="card"><h2>הקובץ ירד: ' + esc(name) + '</h2>' +
-      '<p class="muted">' + (summary.length === 1 ? 'מסמך אחד' : summary.length + ' מסמכים') + ' (' + esc(docLabel) + ') · ' + lineCount + ' שורות · ' +
+      '<p class="muted">' + (fileCount ? (fileCount === 1 ? 'קובץ אחד' : fileCount + ' קבצים, אחד לכל מתחם') + ' · ' : '') + (summary.length === 1 ? 'מסמך אחד' : summary.length + ' מסמכים') + ' (' + esc(docLabel) + ') · ' + lineCount + ' שורות · ' +
+      money(summary.reduce(function (sum, s) { return sum + s.total; }, 0)) + ' · ' +
       (state.encoding === 'utf8' ? 'UTF-8' : 'Windows-1255') + '</p>' +
-      '<table><thead><tr><th>סניף</th><th>מספר פנימי</th><th>שורות</th></tr></thead><tbody>' +
+      '<table><thead><tr><th>סניף</th><th>מספר פנימי</th><th>שורות</th><th>סה״כ</th></tr></thead><tbody>' +
       summary.map(function (s) {
-        return '<tr><td>' + esc(s.branch) + '</td><td class="num">' + esc(s.no) + '</td><td class="num">' + s.lines + '</td></tr>';
+        var head = fileCount && s.file !== lastFile ? '<tr><th colspan="4">' + esc(s.file) + '</th></tr>' : '';
+        lastFile = s.file;
+        return head + '<tr><td>' + esc(s.branch) + '</td><td class="num">' + esc(s.no) + '</td><td class="num">' + s.lines + '</td><td class="num">' + money(s.total) + '</td></tr>';
       }).join('') + '</tbody></table>' +
       (unknown ? '<div class="notice warn">' + unknown + ' תווים שאין להם מקום ב-Windows-1255 הוחלפו בסימן ?</div>' : '') +
-      '<ol class="steps"><li>בריווחית: תחזוקה ← יבוא מסמכים/קבלות מתוכנה זרה, ובוחרים את הקובץ מתיקיית ההורדות.</li>' +
+      '<ol class="steps">' + (fileCount ? '<li>לחיצה ימנית על הקובץ שירד ← "חלץ הכל". בתוכו קובץ לכל מתחם, וקולטים כל אחד פעם אחת.</li>' : '') +
+      '<li>בריווחית: תחזוקה ← יבוא מסמכים/קבלות מתוכנה זרה, ובוחרים את הקובץ' + (fileCount ? ' של המתחם' : ' מתיקיית ההורדות') + '.</li>' +
       '<li>אחרי הקליטה פותחים מסמך אחד ובודקים עברית, שם הסניף ומחירים.</li></ol></section>';
   }
 
@@ -1045,7 +1382,7 @@ window.RIVHIT_MAPPING = {"customer": {"no": "", "name": ""}, "map": [{"desc": "�
     $('set-encoding').value = state.encoding;
   }
 
-  function codeCell(o, i, l) {
+  function codeCell(l) {
     var key = C.descKey(l.desc);
     if (l.code && !editing[key]) {
       return '<span class="code">' + esc(l.code) + '</span> ' + esc(l.name) +
@@ -1071,28 +1408,103 @@ window.RIVHIT_MAPPING = {"customer": {"no": "", "name": ""}, "map": [{"desc": "�
       '" value="' + esc(shown) + '" aria-label="' + (field === 'qty' ? 'כמות' : 'מחיר') + ' עבור ' + esc(l.desc) + '">';
   }
 
+  // ההודעות וטבלת השורות של הזמנה אחת — לכרטיס של קובץ בודד ולחנות בקובץ מרוכז
+  function orderView(o, map, by) {
+    var r = resolvedOrder(o, map, by);
+    var problems = orderProblems(r);
+    var prev = r.lines.length ? state.history[C.orderFingerprint(r)] : null;
+    var cut = C.cutBranch(r.branch);
+    var rows = r.lines.map(function (l, i) {
+      return '<tr class="' + (l.code && priced(l) ? '' : 'bad') + '">' +
+        '<td>' + esc(l.desc) + (l.note ? '<div class="muted">הערה: ' + esc(l.note) + '</div>' : '') + '</td>' +
+        '<td>' + codeCell(l) + '</td>' +
+        '<td class="num">' + numCell(o, i, l, 'qty') + '</td>' +
+        '<td class="num">' + numCell(o, i, l, 'price') + '</td>' +
+        '<td class="num">' + (priced(l) ? money(l.qty * l.price) : '') + '</td></tr>';
+    }).join('');
+    var html =
+      (cut ? '<div class="notice warn">שם הסניף ארוך מ-30 תווים. במסמך ייכתב: ' + esc(cut) + '</div>' : '') +
+      (prev ? '<div class="notice warn">הזמנה זהה מהסניף הזה כבר הופקה ב-' + esc(prev.at.split('-').reverse().join('.')) +
+        ' (מספר פנימי ' + esc(prev.no) + '). אם היא כבר נקלטה בריווחית — כדאי להסיר אותה מכאן.</div>' : '') +
+      (problems.length ? '<div class="notice bad">לתיקון לפני הפקה:<ul>' + problems.map(function (p) {
+        return '<li>' + esc(p) + '</li>';
+      }).join('') + '</ul></div>' : '') +
+      (r.lines.length ? '<table><thead><tr><th>תיאור בטופס הלקוח</th><th>מק״ט בריווחית</th><th>כמות</th><th>מחיר</th><th>סה״כ</th></tr></thead><tbody>' +
+        rows + '</tbody></table><div class="total">סה״כ לפי מחירי הטופס: ' + money(orderTotal(r)) + '</div>'
+        : '<div class="notice bad">לא נמצאה בקובץ טבלה עם עמודות "מחיר" ו"כמות", או שלא מולאו כמויות.</div>');
+    return { r: r, problems: problems, prev: prev, html: html };
+  }
+
+  // חנות אחת מתוך קובץ מרוכז: שורה שנפתחת לפירוט
+  function storeRow(o, v) {
+    var r = v.r;
+    return '<details class="store' + (v.problems.length ? ' bad' : '') + '" data-order="' + o.id + '"' + (opened[o.id] ? ' open' : '') + '>' +
+      '<summary><span class="store-name">' + esc(o.branch || 'בלי שם חנות') + '</span>' +
+        (v.problems.length ? '<span class="tag bad">לתיקון</span>' : '') +
+        (v.prev ? '<span class="tag warn">כבר הופקה</span>' : '') +
+        '<span class="muted">' + (r.lines.length === 1 ? 'שורה אחת' : r.lines.length + ' שורות') + '</span>' +
+        '<span class="store-total">' + money(orderTotal(r)) + '</span></summary>' +
+      '<div class="store-body"><div class="order-head">' +
+        '<label class="field">סניף (נכתב בכתובת המסמך)<input type="text" maxlength="30" data-act="branch" data-order="' + o.id + '" value="' + esc(o.branch) + '"></label>' +
+        (o.fullName !== o.branch ? '<div class="muted">בקובץ: ' + esc(o.fullName) + '</div>' : '') +
+        '<span class="spacer"></span>' +
+        '<button type="button" class="link" data-act="only" data-order="' + o.id + '"' +
+          (v.problems.length || C.validateSettings(settings()).length ? ' disabled' : '') + '>הורדת החנות הזו בלבד</button>' +
+        '<button type="button" class="link" data-act="remove" data-order="' + o.id + '">הסרה</button>' +
+      '</div>' + v.html + '</div></details>';
+  }
+
+  function batchCard(b, list, map, by) {
+    var views = list.map(function (o) { return orderView(o, map, by); });
+    var missing = [], where = {}, lines = 0, total = 0, prev = 0, bad = 0;
+    views.forEach(function (v) {
+      lines += v.r.lines.length;
+      total += orderTotal(v.r);
+      if (v.prev) prev++;
+      if (v.problems.length) bad++;
+      v.r.lines.forEach(function (l) {
+        var k = C.descKey(l.desc);
+        // גם שיוך שפתחו כאן לשינוי, וגם מק"ט שלא קיים ברשימה מריווחית
+        if (l.code && (l.known || !state.catalogList) && !editing[k]) return;
+        if (!where[k]) { where[k] = { l: l, stores: {} }; missing.push(where[k]); }
+        where[k].stores[v.r.branch] = true;
+      });
+    });
+    var lastComplex = null;
+    return '<section class="card"><div class="order-head">' +
+        '<div><div class="file">' + esc(b.name) + '</div><div class="muted">' +
+          (list.length === 1 ? 'חנות אחת' : list.length + ' חנויות') + ' · ' + lines + ' שורות · <strong>' + money(total) + '</strong></div></div>' +
+        '<label class="field">תאריך ההזמנה<input type="date" data-act="batch-date" data-batch="' + b.id + '" value="' + esc(b.date) + '"></label>' +
+        '<span class="spacer"></span>' +
+        '<button type="button" class="link" data-act="remove-batch" data-batch="' + b.id + '">הסרת הקובץ</button></div>' +
+      (state.catalogList ? '' : '<div class="notice bad">צריך לטעון את רשימת הפריטים מריווחית (בהגדרות למעלה) לפני שמפיקים קובץ.</div>') +
+      (b.warnings.length ? '<div class="notice warn">כדאי לבדוק מול הלקוח:<ul>' + b.warnings.map(function (w) {
+        return '<li>' + esc(w) + '</li>';
+      }).join('') + '</ul></div>'
+        : '<div class="notice ok">הכמויות והסכומים תואמים לשורות הסה״כ שבקובץ.</div>') +
+      (prev ? '<div class="notice warn">' + (prev === 1 ? 'חנות אחת כבר הופקה' : prev + ' חנויות כבר הופקו') +
+        ' עם אותן שורות בדיוק. אם הן כבר נקלטו בריווחית — כדאי להסיר אותן מכאן.</div>' : '') +
+      (missing.length ? '<div class="notice bad"><strong>' + (missing.length === 1 ? 'פריט אחד צריך מק״ט' : missing.length + ' פריטים צריכים מק״ט') +
+        '</strong> — בוחרים פעם אחת, וזה חל על כל החנויות ונשמר לפעם הבאה. פריט שלא קיים בריווחית פותחים שם עם מספר קטלוגי, ואז טוענים כאן רשימת פריטים חדשה.</div>' +
+        '<table><thead><tr><th>תיאור בטופס הלקוח</th><th>מק״ט בריווחית</th><th>חנויות</th></tr></thead><tbody>' +
+        missing.map(function (m) {
+          return '<tr class="bad"><td>' + esc(m.l.desc) + '</td><td>' + codeCell(m.l) + '</td><td>' + esc(Object.keys(m.stores).join(', ')) + '</td></tr>';
+        }).join('') + '</tbody></table>' : '') +
+      (bad ? '' : '<div class="notice ok">כל החנויות מוכנות להפקה.</div>') +
+      '<div class="stores">' + list.map(function (o, i) {
+        var head = o.complex !== lastComplex ? '<h3>' + esc(o.complex || 'בלי מתחם') + '</h3>' : '';
+        lastComplex = o.complex;
+        return head + storeRow(o, views[i]);
+      }).join('') + '</div></section>';
+  }
+
   function orderCard(o, map, by) {
     if (o.error) {
       return '<section class="card"><div class="order-head"><div class="file">' + esc(o.fileName) + '</div>' +
         '<span class="spacer"></span><button type="button" class="link" data-act="remove" data-order="' + o.id + '">הסרה</button></div>' +
         '<div class="notice bad">' + esc(o.error) + '</div></section>';
     }
-    var r = resolvedOrder(o, map, by);
-    var problems = orderProblems(r);
-    var prev = r.lines.length ? state.history[C.orderFingerprint(r)] : null;
-    var total = 0;
-    var rows = r.lines.map(function (l, i) {
-      // הסה"כ לפי הטופס נספר גם לפני השיוך, כדי שאפשר יהיה להשוות לסה"כ בגיליון של הלקוח
-      var priced = typeof l.qty === 'number' && l.qty > 0 && typeof l.price === 'number' && l.price >= 0;
-      var good = l.code && priced;
-      if (priced) total += l.qty * l.price;
-      return '<tr class="' + (good ? '' : 'bad') + '">' +
-        '<td>' + esc(l.desc) + (l.note ? '<div class="muted">הערה: ' + esc(l.note) + '</div>' : '') + '</td>' +
-        '<td>' + codeCell(o, i, l) + '</td>' +
-        '<td class="num">' + numCell(o, i, l, 'qty') + '</td>' +
-        '<td class="num">' + numCell(o, i, l, 'price') + '</td>' +
-        '<td class="num">' + (priced ? money(l.qty * l.price) : '') + '</td></tr>';
-    }).join('');
+    var v = orderView(o, map, by), r = v.r;
     return '<section class="card">' +
       '<div class="order-head">' +
         '<div><div class="file">' + esc(o.fileName) + '</div><div class="muted">' + r.lines.length + ' שורות עם כמות</div></div>' +
@@ -1101,14 +1513,7 @@ window.RIVHIT_MAPPING = {"customer": {"no": "", "name": ""}, "map": [{"desc": "�
         '<span class="spacer"></span>' +
         '<button type="button" class="link" data-act="remove" data-order="' + o.id + '">הסרה</button>' +
       '</div>' +
-      (prev ? '<div class="notice warn">הזמנה זהה מהסניף הזה כבר הופקה ב-' + esc(prev.at.split('-').reverse().join('.')) +
-        ' (מספר פנימי ' + esc(prev.no) + '). אם היא כבר נקלטה בריווחית — כדאי להסיר אותה מכאן.</div>' : '') +
-      (problems.length ? '<div class="notice bad">לתיקון לפני הפקה:<ul>' + problems.map(function (p) {
-        return '<li>' + esc(p) + '</li>';
-      }).join('') + '</ul></div>' : '') +
-      (r.lines.length ? '<table><thead><tr><th>תיאור בטופס הלקוח</th><th>מק״ט בריווחית</th><th>כמות</th><th>מחיר</th><th>סה״כ</th></tr></thead><tbody>' +
-        rows + '</tbody></table><div class="total">סה״כ לפי מחירי הטופס: ' + money(total) + '</div>'
-        : '<div class="notice bad">לא נמצאה בקובץ טבלה עם עמודות "מחיר" ו"כמות", או שלא מולאו כמויות.</div>') +
+      v.html +
       '</section>';
   }
 
@@ -1141,16 +1546,22 @@ window.RIVHIT_MAPPING = {"customer": {"no": "", "name": ""}, "map": [{"desc": "�
     var st;
     if (!ready.length) st = 'גוררים קובץ הזמנה כדי להתחיל';
     else if (sp.length) st = sp[0] + ' (בהגדרות למעלה)';
-    else if (bad) st = bad === 1 ? 'הזמנה אחת צריכה תיקון (מסומן באדום)' : bad + ' הזמנות צריכות תיקון (מסומן באדום)';
+    else if (bad) st = (bad === 1 ? 'הזמנה אחת צריכה תיקון (מסומן באדום)' : bad + ' הזמנות צריכות תיקון (מסומן באדום)') +
+      (ready.length > bad ? ' · ' + (ready.length - bad) + ' מוכנות' : '');
     else st = (ready.length === 1 ? 'הזמנה אחת' : ready.length + ' הזמנות') + ' · ' + lines + ' שורות מוכנות';
     if (failedFiles) st += ' · ' + failedFiles + ' קבצים לא נקראו';
     $('generate-status').textContent = st;
-    $('generate').disabled = !ready.length || sp.length > 0 || bad > 0;
+    $('generate').disabled = !ready.length || sp.length > 0 || bad === ready.length;
   }
 
   function render() {
     var map = currentMap(), by = itemsIndex();
-    $('orders').innerHTML = orders.map(function (o) { return orderCard(o, map, by); }).join('');
+    $('orders').innerHTML = orders.map(function (o, i) {
+      if (!o.batch) return orderCard(o, map, by);
+      // כל החנויות של אותו קובץ בכרטיס אחד, במקום של הראשונה שבהן
+      if (orders.slice(0, i).some(function (p) { return p.batch === o.batch; })) return '';
+      return batchCard(batches[o.batch], orders.filter(function (p) { return p.batch === o.batch; }), map, by);
+    }).join('');
     renderStatus();
     renderFooter();
   }
@@ -1168,6 +1579,11 @@ window.RIVHIT_MAPPING = {"customer": {"no": "", "name": ""}, "map": [{"desc": "�
     if (act === 'pick') setMapping(t.getAttribute('data-desc'), t.getAttribute('data-code'));
     else if (act === 'edit-map') { editing[t.getAttribute('data-key')] = true; render(); }
     else if (act === 'cancel-edit') { delete editing[t.getAttribute('data-key')]; render(); }
+    else if (act === 'only') generate(Number(t.getAttribute('data-order')));
+    else if (act === 'remove-batch') {
+      orders = orders.filter(function (o) { return String(o.batch) !== t.getAttribute('data-batch'); });
+      render();
+    }
     else if (act === 'remove') {
       orders = orders.filter(function (o) { return String(o.id) !== t.getAttribute('data-order'); });
       render();
@@ -1178,6 +1594,13 @@ window.RIVHIT_MAPPING = {"customer": {"no": "", "name": ""}, "map": [{"desc": "�
     var t = e.target;
     if (t.classList.contains('map-input')) { setMapping(t.getAttribute('data-desc'), t.value); return; }
     var act = t.getAttribute('data-act');
+    if (act === 'batch-date') {
+      var id = t.getAttribute('data-batch');
+      batches[id].date = t.value;
+      orders.forEach(function (x) { if (String(x.batch) === id) x.date = t.value; });
+      render();
+      return;
+    }
     var o = findOrder(t.getAttribute('data-order'));
     if (!o) return;
     if (act === 'branch') o.branch = t.value;
@@ -1237,9 +1660,14 @@ window.RIVHIT_MAPPING = {"customer": {"no": "", "name": ""}, "map": [{"desc": "�
       if (e.target.files[0]) loadBackup(e.target.files[0]);
       e.target.value = '';
     });
-    $('generate').addEventListener('click', generate);
+    $('generate').addEventListener('click', function () { generate(); });
     $('orders').addEventListener('click', onOrdersClick);
     $('orders').addEventListener('change', onOrdersChange);
+    // toggle לא עולה למעלה (bubble) — לכן בשלב הלכידה
+    $('orders').addEventListener('toggle', function (e) {
+      var id = e.target.getAttribute && e.target.getAttribute('data-order');
+      if (id) opened[id] = e.target.open;
+    }, true);
     $('orders').addEventListener('input', onOrdersInput);
 
     if (C.validateSettings(settings()).length) $('settings').open = true;
