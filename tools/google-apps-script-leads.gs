@@ -78,6 +78,41 @@ function notifyCrm_(event) {
   return { ok: false };
 }
 
+// AGENT-START: הליד למערכת הסוכן (b2b-system, הפונקציה site-lead). הכתובת והמפתח ב-Script Properties
+// (AGENT_LEAD_URL, AGENT_KEY — אותו מפתח של סקריפט ההזמנות). בלי אחד מהם: הכול כמו קודם.
+// true = המערכת שמרה את הליד ושולחת עליו מייל, ולכן כאן לא נשלחים מייל ו-CRM.
+function agentLead_(data, id) {
+  var ev = leadEvent_(data);
+  return {
+    id: id, name: ev.name, business: ev.business, phone: ev.phone, email: ev.email, message: ev.message,
+    subject: ev.subject, page: ev.page,
+    source: [ev.source, ev.landing && ev.landing !== ev.page ? 'דף נחיתה: ' + ev.landing : ''].filter(String).join(' | ')
+  };
+}
+
+function notifyAgent_(data) {
+  var props = PropertiesService.getScriptProperties();
+  var url = props.getProperty('AGENT_LEAD_URL');
+  var key = props.getProperty('AGENT_KEY');
+  if (!url || !key) return false;
+  var payload = JSON.stringify(agentLead_(data, 'LD-' + Utilities.getUuid())); // מזהה אחד לשני הניסיונות
+  for (var i = 0; i < 2; i++) {
+    try {
+      var res = UrlFetchApp.fetch(url, {
+        method: 'post', contentType: 'application/json', headers: { 'x-site-key': key }, muteHttpExceptions: true, payload: payload
+      });
+      var code = res.getResponseCode();
+      if (code === 200) return JSON.parse(res.getContentText()).ok === true;
+      Logger.log('מערכת הסוכן: ' + code);
+      if (code < 500) return false;
+    } catch (e) {
+      Logger.log('מערכת הסוכן: ' + e);
+    }
+  }
+  return false;
+}
+// AGENT-END
+
 function leadEmailBody_(data, crm) {
   var body = 'פנייה חדשה התקבלה מהאתר:\n\n';
   body += 'שם מלא: ' + (field_(data, ['שם מלא', 'name']) || 'לא צוין') + '\n';
@@ -114,6 +149,7 @@ function doPost(e) {
     if (field_(data, ['_honey'])) return json_({ success: 'true' });
     if (!rateLimitOk_()) return json_({ success: 'false', error: 'rate limit' });
     var subject = field_(data, ['_subject']) || 'פנייה חדשה מאתר אהרוני שיווק';
+    if (subject !== CANCEL_SUBJECT && notifyAgent_(data)) return json_({ success: 'true' });
     // טופס ביטול עסקה לא נכנס ל-CRM: יש בו תעודת זהות, שנאספת רק לטיפול בביטול
     var crm = subject === CANCEL_SUBJECT ? null : notifyCrm_(leadEvent_(data));
     MailApp.sendEmail(NOTIFY_EMAIL, subject, leadEmailBody_(data, crm));

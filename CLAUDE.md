@@ -1,7 +1,7 @@
 # אתר אהרוני שיווק והפצה (aroam.co.il) — מסמך הקשר לעבודה עם Claude
 
 > נטען אוטומטית בתחילת כל שיחה, ולכן **קצר בכוונה**: רק מה שנכון עכשיו ומה שאסור לשבור.
-> כל ההיסטוריה (סבבים 1–139: למה, מה נבדק, איך משחזרים) ב-`docs/history.md`. לפני שינוי באזור מוכר — לחפש שם: `grep -n "<מילה>" docs/history.md`.
+> כל ההיסטוריה (סבבים 1–140: למה, מה נבדק, איך משחזרים) ב-`docs/history.md`. לפני שינוי באזור מוכר — לחפש שם: `grep -n "<מילה>" docs/history.md`.
 > **בסוף סבב:** הסבב המלא נכתב בסוף `docs/history.md` (ושורה בתוכן שלו). כאן מעדכנים רק אם השתנה כלל, גרסה או מצב.
 
 ## העסק
@@ -66,7 +66,7 @@
 |---|---|---|---|
 | `AKfycbz_rRjFdy2MqP…` | הזמנות (גיליון, מייל, PDF, ריווחית, CRM, מערכת הסוכן) | `tools/google-apps-script-orders.gs` | 21 |
 | `AKfycbzJY8qTkN8t…` | הזמנות ממתינות של הרשת | `tools/google-apps-script-chain-pending.gs` | 9 |
-| `AKfycbxfp0qDK0ergy…` | טפסי לידים | `tools/google-apps-script-leads.gs` | 2 |
+| `AKfycbxfp0qDK0ergy…` | טפסי לידים | `tools/google-apps-script-leads.gs` | 3 |
 | `AKfycbzs-jtpiy0yH…` | CRM, סיכום בוקר וטלגרם | `tools/google-apps-script-crm.gs` | 18 |
 | `AKfycbyasqqt8uTERc…` | היסטוריית הצעות ישנה — לא בשימוש בדף הסוכן | — | — |
 
