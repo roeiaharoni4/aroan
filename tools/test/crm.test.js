@@ -1289,18 +1289,17 @@ test('tick: שליחה שנכשלה חוזרת בריצה הבאה', () => {
   assert.strictEqual(app.sent.telegram.length, 2);
 });
 
-test('tick: סיכום הבוקר נשלח פעם אחת ביום, במייל ובטלגרם', () => {
+test('tick: סיכום הבוקר נשלח פעם אחת ביום, בטלגרם בלבד', () => {
   const app = loadApp({ props: { TELEGRAM_TOKEN: 'tok', TELEGRAM_CHAT_ID: '42', LAST_REPORT: '2026-10' } });
   app.call({ action: 'event', secret: S, event: LEAD });
   app.sent.telegram.length = 0;
   app.setNow({ date: '2026-11-03', stamp: '2026-11-03 07:32' });
   app.tick();
   app.tick();
-  assert.strictEqual(app.sent.mails.length, 1);
-  assert.strictEqual(app.sent.mails[0].to, 'meiraroam@gmail.com');
-  assert.ok(app.sent.mails[0].subject.indexOf('1 לחזור') > 0, app.sent.mails[0].subject);
-  assert.ok(app.sent.mails[0].htmlBody.indexOf('מסעדת הגפן') > 0);
+  assert.strictEqual(app.sent.mails.length, 0);
   assert.strictEqual(app.sent.telegram.length, 1);
+  assert.ok(app.sent.telegram[0].text.indexOf('1 לחזור') > 0, app.sent.telegram[0].text);
+  assert.ok(app.sent.telegram[0].text.indexOf('מסעדת הגפן') > 0);
   assert.strictEqual(app.props.LAST_DIGEST, '2026-11-03');
 });
 
@@ -2452,7 +2451,7 @@ test('tick: סיכום הבוקר מושך את האתר מאנליטיקס — 
     assert.deepStrictEqual(r.req.dateRanges, [{ startDate: '2026-12-04', endDate: '2026-12-05' }]);
     assert.ok(JSON.stringify(r.req.dimensionFilter).indexOf('"hostName"') > 0, 'רק האתר החי');
   });
-  assert.strictEqual(app.sent.mails.length, 1);
+  assert.strictEqual(app.sent.mails.length, 0);
   assert.strictEqual(app.sent.telegram.length, 1);
   assert.ok(app.sent.telegram[0].text.indexOf('האתר 04.12–05.12: 23 מבקרים') > 0, app.sent.telegram[0].text);
   assert.ok(app.sent.telegram[0].text.indexOf('פניות מהאתר: טלפון 3') > 0);
@@ -2465,8 +2464,8 @@ test('tick: כשל באנליטיקס לא מפיל את סיכום הבוקר',
   app.sent.telegram.length = 0;
   app.setNow({ date: '2026-11-03', stamp: '2026-11-03 07:32' });
   app.tick();
-  assert.strictEqual(app.sent.mails.length, 1);
-  assert.ok(app.sent.mails[0].body.indexOf('לא הצלחתי למשוך נתונים מאנליטיקס') > 0);
+  assert.strictEqual(app.sent.telegram.length, 1);
+  assert.ok(app.sent.telegram[0].text.indexOf('לא הצלחתי למשוך נתונים מאנליטיקס') > 0);
   assert.strictEqual(app.props.LAST_DIGEST, '2026-11-03');
 });
 

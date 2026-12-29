@@ -2288,11 +2288,7 @@ function tick() {
       }
       var d = digestFor_(model, now, recon, readSiteStats_(siteRange_(now.date, lastDigest)));
       if (d) {
-        try {
-          MailApp.sendEmail({ to: NOTIFY_EMAIL, subject: d.subject, body: d.text, htmlBody: d.html });
-        } catch (e) {
-          Logger.log('CRM digest: ' + e);
-        }
+        // בטלגרם בלבד: המייל בוטל לבקשת רועי (29.12.26). הדוח החודשי עדיין נשלח גם במייל.
         telegramSend_(d.telegram, 'פתח את ה-CRM', CRM_PAGE_URL);
       }
     }
