@@ -44,9 +44,9 @@
 - קוד עמוד החנויות: `ACCESS_CODE` ב-`shops-4b7e2c/index.html` ↔ `SHOPS_CODE` ב-`rakash-5e91c7/index.html`.
 - `PRIVACY_NOTE` ב-`components.js` ↔ הנוסח שכתוב ב-`index.html` וב-`lp/`.
 
-### גרסאות (28.12.26)
+### גרסאות (29.12.26)
 אחרי שינוי בקובץ מעלים את `?v=` בכל הדפים שטוענים אותו (בלי care ו-emp, ובחיפוש להחריג את `.claude/`):
-`app.js` 90 · `style.css` 51 · `components.js` 4 (גם `SITE_COMPONENTS_JS` ב-`server.py`) · `catalog-shell.js` 4 · `accessibility.js` 4 · `agent.js` 15 · `agent-store.js` 2 · `quote-pdf.js` 3 (`QUOTE_PDF_SCRIPTS` ב-`app.js`) · `admin.js` 3 · CRM: `crm.js` 13, `crm-core.js` 9, `crm.css` 9 · `rivhit-core.js` 4.
+`app.js` 91 · `style.css` 51 · `components.js` 5 (גם `SITE_COMPONENTS_JS` ב-`server.py`) · `catalog-shell.js` 4 · `accessibility.js` 4 · `agent.js` 15 · `agent-store.js` 2 · `quote-pdf.js` 3 (`QUOTE_PDF_SCRIPTS` ב-`app.js`) · `admin.js` 3 · CRM: `crm.js` 13, `crm-core.js` 9, `crm.css` 9 · `rivhit-core.js` 4.
 `site.css` בלי פרמטר. `CACHE_NAME` ב-`sw.js` (v67) — לא להעלות בלי צורך: זה מוחק לרועי את העותק לעבודה בלי רשת.
 
 ## אזורים רגישים — לא לשבור
