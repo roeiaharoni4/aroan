@@ -9,9 +9,11 @@
   var C = window.StockCore, R = window.RivhitCore;
   var ITEMS_KEY = 'aroam_stock_items_v1';
   var COUNT_KEY = 'aroam_stock_count_v1';
+  var CODE_KEY = 'aroam_stock_code_v1';
   var BASE = '/stock-1db03e/';
+  var LIST_URL = BASE + 'list.json';   // הרשימה הנעולה בקוד (tools/make_stock_list.js)
   // מה שהעמוד צריך בלי רשת. לעדכן יחד עם הגרסאות ב-index.html.
-  var OFFLINE_URLS = [BASE, BASE + 'stock-core.js?v=1', BASE + 'stock.js?v=1',
+  var OFFLINE_URLS = [BASE, BASE + 'stock-core.js?v=2', BASE + 'stock.js?v=2', LIST_URL,
     '/js/rivhit-core.js?v=4', '/js/lib/xlsx.full.min.js?v=1'];
   var XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
@@ -51,6 +53,7 @@
     return String(name).replace(/((?:\d[\d.\-]*)?\.[a-z0-9]{2,5})$/i, '\u2066$1\u2069');
   }
   function safeName(s) { return String(s).replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+  function plural(n, one, many) { return n === 1 ? one : fmt(n) + ' ' + many; }
 
   // ---------- אחסון ----------
   function readJson(k) {
@@ -71,7 +74,7 @@
     if (l && Array.isArray(l.items)) {
       setItems(l.items.filter(Array.isArray).map(function (a) {
         return { num: String(a[0]), name: String(a[1] == null ? '' : a[1]), cat: String(a[2] == null ? '' : a[2]) };
-      }).filter(function (i) { return i.num && i.name; }), { at: l.at, n: l.items.length });
+      }).filter(function (i) { return i.num && i.name; }), { at: l.at, n: l.items.length, src: l.src });
     }
     var c = readJson(COUNT_KEY);
     if (c && typeof c === 'object' && Array.isArray(c.entries) && c.countId) {
@@ -86,10 +89,12 @@
   }
 
   // רק מספר, שם ומספר קטלוגי נשמרים בטלפון — גם אם נטען ייצוא עם מחירי עלות
-  function saveItems(list) {
-    var at = now();
-    writeJson(ITEMS_KEY, { at: at, items: list.map(function (i) { return [i.num, i.name, i.cat]; }) });
-    setItems(list.map(function (i) { return { num: i.num, name: i.name, cat: i.cat }; }), { at: at, n: list.length });
+  // src: 'site' — הרשימה הנעולה מהאתר (מתעדכנת לבד), 'file' — מקובץ
+  function saveItems(list, at, src) {
+    at = at || now();
+    src = src || 'file';
+    writeJson(ITEMS_KEY, { at: at, src: src, items: list.map(function (i) { return [i.num, i.name, i.cat]; }) });
+    setItems(list.map(function (i) { return { num: i.num, name: i.name, cat: i.cat }; }), { at: at, n: list.length, src: src });
   }
 
   function saveCount() { writeJson(COUNT_KEY, count); }
@@ -149,12 +154,67 @@
 
   function renderSetup() {
     $('setup-list-status').textContent = listStatusText();
-    $('setup-file-label').textContent = items.length ? 'טעינת רשימה אחרת' : 'טעינת קובץ הפריטים';
+    $('setup-file-label').textContent = items.length ? 'טעינת רשימה אחרת מקובץ' : 'טעינה מקובץ פריטים';
+    $('code-box').hidden = !!(items.length && listMeta && listMeta.src === 'site');
     if (count && !$('setup-name').value) $('setup-name').value = count.counter;
   }
 
   function readFileText(file) {
     return file.arrayBuffer().then(function (buf) { return R.decodeText(new Uint8Array(buf)); });
+  }
+
+  // הרשימה הנעולה מהאתר. onlyIfNew — בדיקת עדכון בפתיחה: לא פותחים אם זו אותה רשימה. true כשנטענה.
+  function loadSiteList(code, onlyIfNew) {
+    return fetch(LIST_URL, { cache: 'no-cache' }).then(function (r) {
+      if (!r.ok) throw new Error('no-list');
+      return r.json();
+    }).then(function (file) {
+      if (onlyIfNew && listMeta && listMeta.src === 'site' && listMeta.at === file.at) return false;
+      return C.openList(file, code).then(function (text) {
+        var res = C.parseItemList(text);
+        if (!res.items.length) throw new Error('empty');
+        saveItems(res.items, file.at, 'site');
+        try { localStorage.setItem(CODE_KEY, C.normCode(code)); } catch (e) {}
+        return true;
+      });
+    });
+  }
+
+  function submitCode() {
+    var code = $('setup-code').value, err = $('setup-code-err'), btn = $('setup-code-go');
+    err.textContent = '';
+    if (!code.trim()) { err.textContent = 'הקלידו את הקוד.'; $('setup-code').focus(); return; }
+    btn.disabled = true;
+    btn.textContent = 'טוען…';
+    loadSiteList(code, false).then(function () {
+      $('setup-code').value = '';
+      toast('נטענו ' + fmt(items.length) + ' פריטים');
+      renderSetup();
+    }, function (e) {
+      var m = e && e.message;
+      err.textContent = m === 'bad-code' ? 'הקוד לא נכון. בדקו אותו ונסו שוב.'
+        : m === 'no-crypto' ? 'הדפדפן הזה לא יכול לפתוח את הרשימה. נסו בכרום או בספארי.'
+        : !navigator.onLine ? 'אין קליטה. בפעם הראשונה צריך קליטה כדי לטעון את הרשימה.'
+        : 'לא הצלחנו לטעון את הרשימה. נסו שוב בעוד רגע.';
+    }).then(function () {
+      btn.disabled = false;
+      btn.textContent = 'טעינת הרשימה';
+    });
+  }
+
+  // טלפון שכבר הקליד קוד: בפתיחה עם קליטה בודקים אם יש רשימה חדשה באתר. רשימה מקובץ לא נדרסת.
+  function checkListUpdate() {
+    var code = null;
+    try { code = localStorage.getItem(CODE_KEY); } catch (e) { code = null; }
+    if (!code || !navigator.onLine) return;
+    if (items.length && !(listMeta && listMeta.src === 'site')) return;
+    loadSiteList(code, true).then(function (fresh) {
+      if (!fresh) return;
+      toast('רשימת הפריטים עודכנה (' + fmt(items.length) + ' פריטים)');
+      if (view === 'setup') renderSetup();
+      if (view === 'done') renderDone();
+      if (view === 'count') renderResults();
+    }, function () {});
   }
 
   // טעינת רשימה מקובץ (ייצוא ריווחית או הרשימה לסופרים). errEl — היכן להציג שגיאה.
@@ -311,7 +371,7 @@
     var box = $('entries');
     var n = count.entries.length;
     $('list-sum').textContent = n
-      ? fmt(n) + (n === 1 ? ' שורה' : ' שורות') + ' · ' + fmt(countedItems()) + ' פריטים. לחיצה על שורה — תיקון או מחיקה.'
+      ? plural(n, 'שורה אחת', 'שורות') + ' · ' + plural(countedItems(), 'פריט אחד', 'פריטים') + '. לחיצה על שורה — תיקון או מחיקה.'
       : '';
     if (!n) { box.innerHTML = '<p class="empty">עוד לא נספר כלום.</p>'; return; }
     var rowsBy = {};
@@ -334,7 +394,7 @@
 
   function renderDone() {
     var n = count.entries.length;
-    var st = n ? fmt(countedItems()) + ' פריטים · ' + fmt(n) + ' שורות. ' : 'עוד לא נספר כלום. ';
+    var st = n ? plural(countedItems(), 'פריט אחד', 'פריטים') + ' · ' + plural(n, 'שורה אחת', 'שורות') + '. ' : 'עוד לא נספר כלום. ';
     if (n && count.sentAt && !unsent()) st += 'נשלחה ב-' + dayTime(count.sentAt) + '.';
     else if (n && count.sentAt) st += 'יש שינויים מאז השליחה האחרונה (' + dayTime(count.sentAt) + ').';
     else if (n) st += 'עוד לא נשלחה.';
@@ -442,7 +502,7 @@
     var list = $('merge-list');
     list.innerHTML = mergeCounts.map(function (m, i) {
       return '<div class="merge-row"><span><strong>' + esc(m.data.counter) + '</strong> · ' +
-        esc(m.data.date) + ' · ' + fmt(m.data.rows.length) + ' פריטים<br><span class="muted">' + esc(fileLabel(m.file)) + '</span></span>' +
+        esc(m.data.date) + ' · ' + plural(m.data.rows.length, 'פריט אחד', 'פריטים') + '<br><span class="muted">' + esc(fileLabel(m.file)) + '</span></span>' +
         '<button type="button" class="x" data-rm="' + i + '" aria-label="הסרת הקובץ של ' + esc(m.data.counter) + '">✕</button></div>';
     }).join('');
     $('merge-rivhit-status').textContent = mergeCost
@@ -454,9 +514,9 @@
       return;
     }
     var m = C.merge(mergeCounts.map(function (x) { return x.data; }), mergeCost);
-    var txt = fmt(mergeCounts.length) + (mergeCounts.length === 1 ? ' ספירה' : ' ספירות') + ' · ' + fmt(m.rows.length) + ' פריטים';
+    var txt = plural(mergeCounts.length, 'ספירה אחת', 'ספירות') + ' · ' + plural(m.rows.length, 'פריט אחד', 'פריטים');
     if (m.totalValue != null) txt += ' · שווי ' + money(m.totalValue) + ' ₪';
-    if (mergeCost) txt += ' · ' + fmt(m.notCounted.length) + ' פריטים לא נספרו';
+    if (mergeCost) txt += ' · ' + plural(m.notCounted.length, 'פריט אחד לא נספר', 'פריטים לא נספרו');
     var twice = m.rows.filter(function (r) { return /נספר אצל/.test(r[r.length - 1]); }).length;
     if (twice) txt += twice === 1 ? '. פריט אחד נספר אצל יותר מסופר אחד — כדאי לבדוק שלא נספר פעמיים.'
       : '. ' + fmt(twice) + ' פריטים נספרו אצל יותר מסופר אחד — כדאי לבדוק שלא נספרו פעמיים.';
@@ -574,6 +634,8 @@
     $('setup-file').addEventListener('change', function () {
       loadListFile(this, $('setup-file-err'), renderSetup);
     });
+    $('setup-code-go').addEventListener('click', submitCode);
+    $('setup-code').addEventListener('keydown', function (e) { if (e.key === 'Enter') submitCode(); });
     $('setup-start').addEventListener('click', startCounting);
     $('setup-name').addEventListener('keydown', function (e) { if (e.key === 'Enter') startCounting(); });
 
@@ -672,4 +734,5 @@
   bind();
   show(items.length && count ? 'count' : 'setup');
   prepareOffline();
+  checkListUpdate();
 })();

@@ -249,15 +249,22 @@
             <div class="card">
                 <h1>לפני שמתחילים</h1>
                 <ol class="steps">
-                    <li>טוענים את רשימת הפריטים: הייצוא מריווחית, או הרשימה שקיבלתם בוואטסאפ.</li>
+                    <li>מקלידים את הקוד של הרשימה שקיבלתם, והרשימה נטענת לבד.</li>
                     <li>כותבים את השם שלכם, כדי שיופיע בקובץ הספירה.</li>
                 </ol>
             </div>
             <div class="card">
                 <h2>1. רשימת הפריטים</h2>
                 <p id="setup-list-status" class="muted">עוד לא נטענה רשימה.</p>
+                <div id="code-box">
+                    <label for="setup-code" class="field">הקוד של הרשימה</label>
+                    <input id="setup-code" class="text" type="text" maxlength="40" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" dir="ltr">
+                    <div id="setup-code-err" class="err" role="alert"></div>
+                    <button type="button" id="setup-code-go" class="btn btn-wide">טעינת הרשימה</button>
+                    <p class="muted" style="margin:12px 0 6px">או, למי שיש קובץ פריטים:</p>
+                </div>
                 <span class="btn btn-line btn-wide file-pick">
-                    <span id="setup-file-label">טעינת קובץ הפריטים</span>
+                    <span id="setup-file-label">טעינה מקובץ פריטים</span>
                     <input type="file" id="setup-file" accept=".csv,.txt,.tsv,text/csv,text/plain" aria-labelledby="setup-file-label">
                 </span>
                 <div id="setup-file-err" class="err" role="alert"></div>
@@ -379,9 +386,9 @@
     <div id="toast" class="toast" role="status" aria-live="polite" hidden><span id="toast-msg"></span><button type="button" id="toast-undo" hidden>בטל</button></div>
 
     <script src="/js/rivhit-core.js?v=4"></script>
-    <script src="/stock-1db03e/stock-core.js?v=1"></script>
+    <script src="/stock-1db03e/stock-core.js?v=2"></script>
     <script src="/js/lib/xlsx.full.min.js?v=1" defer></script>
-    <script src="/stock-1db03e/stock.js?v=1"></script>
+    <script src="/stock-1db03e/stock.js?v=2"></script>
 </body>
 
 </html>

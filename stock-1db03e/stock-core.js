@@ -127,6 +127,35 @@
     return pad2(d.getDate()) + '.' + pad2(d.getMonth() + 1) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
   }
 
+  // ---------- הרשימה הנעולה באתר (list.json) ----------
+  // AES-GCM עם מפתח מ-PBKDF2 של הקוד. הריפו פומבי: בלי הקוד רואים רק בלגן. נבנה ב-tools/make_stock_list.js.
+  var LIST_ITER = 200000;
+
+  // בלי רווחים בקצוות ובלי הבדל בין אותיות גדולות לקטנות (מקלדת בטלפון מגדילה אות ראשונה)
+  function normCode(code) { return str(code).trim().toLowerCase(); }
+
+  function b64bytes(s) {
+    var bin = atob(str(s)), a = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i);
+    return a;
+  }
+
+  // נותן את הטקסט של הרשימה (כמו itemListText). שגיאות: bad-file, bad-code, no-crypto.
+  function openList(file, code) {
+    var subtle = typeof crypto !== 'undefined' && crypto.subtle;
+    if (!subtle || typeof TextEncoder === 'undefined') return Promise.reject(new Error('no-crypto'));
+    if (!file || file.v !== 1 || !file.data || !file.salt || !file.iv || !(file.iter > 0)) {
+      return Promise.reject(new Error('bad-file'));
+    }
+    return subtle.importKey('raw', new TextEncoder().encode(normCode(code)), 'PBKDF2', false, ['deriveKey'])
+      .then(function (base) {
+        return subtle.deriveKey({ name: 'PBKDF2', salt: b64bytes(file.salt), iterations: file.iter, hash: 'SHA-256' },
+          base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+      })
+      .then(function (key) { return subtle.decrypt({ name: 'AES-GCM', iv: b64bytes(file.iv) }, key, b64bytes(file.data)); })
+      .then(function (buf) { return new TextDecoder().decode(buf); }, function () { throw new Error('bad-code'); });
+  }
+
   var HEAD = ['מספר פריט', 'מספר קטלוגי', 'שם פריט'];
 
   // שלושת הגיליונות של קובץ ספירה (מערכי מערכים, לכתיבה ב-SheetJS)
@@ -236,6 +265,9 @@
     readCount: readCount,
     merge: merge,
     dateText: dateText,
-    round3: round3
+    round3: round3,
+    LIST_ITER: LIST_ITER,
+    normCode: normCode,
+    openList: openList
   };
 });
