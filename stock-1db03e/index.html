@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>ספירת מלאי | אהרוני שיווק והפצה</title>
+    <!-- עמוד סגור לספירת מלאי בטלפון (סבב 142). רשימת הפריטים נטענת מקובץ בכל טלפון ונשמרת בו —
+         היא לא בריפו (פומבי). לא מאונדקס, לא ב-sitemap/llms, ובכוונה לא ב-robots.txt. -->
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="referrer" content="no-referrer">
+    <meta name="theme-color" content="#1A4231">
+    <meta name="color-scheme" content="light">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&display=swap" media="print" onload="this.media='all'">
+
+    <style>
+        :root {
+            --g: #1A4231;
+            --m: #639C7D;
+            --p: #8FD6A3;
+            --l: #EAF3EE;
+            --t: #1F2A24;
+            --t2: #4F6258;
+            --b: #CFDDD4;
+            --red: #B3261E;
+            --warn-bg: #FFF4E0;
+            --warn: #7A4A00;
+        }
+
+        * { box-sizing: border-box; }
+
+        html { -webkit-text-size-adjust: 100%; }
+
+        body {
+            margin: 0;
+            font-family: 'Assistant', Arial, sans-serif;
+            font-size: 17px;
+            line-height: 1.45;
+            background: var(--l);
+            color: var(--t);
+            min-height: 100vh;
+        }
+
+        button, input { font: inherit; color: inherit; }
+
+        .sr {
+            position: absolute; width: 1px; height: 1px; overflow: hidden;
+            clip: rect(0 0 0 0); white-space: nowrap;
+        }
+
+        /* --- כותרת ולשוניות --- */
+        .top {
+            position: sticky; top: 0; z-index: 20;
+            background: var(--g); color: #fff;
+            padding-top: env(safe-area-inset-top);
+        }
+
+        .top-row {
+            max-width: 680px; margin: 0 auto;
+            display: flex; align-items: center; justify-content: space-between; gap: 12px;
+            padding: 12px 16px;
+        }
+
+        .brand { font-weight: 700; font-size: 19px; }
+
+        .who { font-size: 15px; color: #DFE9E3; text-align: left; }
+
+        .tabs {
+            max-width: 680px; margin: 0 auto;
+            display: grid; grid-template-columns: repeat(3, 1fr);
+        }
+
+        .tabs[hidden] { display: none; }
+
+        .tabs button {
+            background: none; border: 0; border-bottom: 3px solid transparent;
+            color: #DFE9E3; padding: 10px 4px 9px; font-weight: 600; cursor: pointer;
+        }
+
+        .tabs button[aria-selected="true"] { color: #fff; border-bottom-color: var(--p); }
+
+        /* --- תוכן --- */
+        main { max-width: 680px; margin: 0 auto; padding: 14px 14px 120px; }
+
+        .view[hidden] { display: none; }
+
+        h1, h2 { margin: 0 0 8px; line-height: 1.25; }
+        h1 { font-size: 22px; }
+        h2 { font-size: 18px; }
+        p { margin: 0 0 10px; }
+
+        .card {
+            background: #fff; border: 1px solid var(--b); border-radius: 12px;
+            padding: 16px; margin-bottom: 12px;
+        }
+
+        .muted { color: var(--t2); font-size: 15px; }
+
+        .warn {
+            background: var(--warn-bg); color: var(--warn); border-radius: 10px;
+            padding: 10px 12px; margin-bottom: 12px; font-size: 15px;
+        }
+
+        .err { color: var(--red); font-size: 15px; min-height: 1.2em; margin-top: 6px; }
+
+        .btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+            min-height: 48px; padding: 10px 18px; border-radius: 10px;
+            border: 2px solid var(--g); background: var(--g); color: #fff;
+            font-weight: 700; cursor: pointer; text-decoration: none; text-align: center;
+        }
+
+        .btn[disabled] { opacity: .45; cursor: default; }
+        .btn-line { background: #fff; color: var(--g); }
+        .btn-danger { background: #fff; color: var(--red); border-color: var(--red); }
+        .btn-wide { width: 100%; }
+        .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+        .btn-row .btn { flex: 1 1 160px; }
+
+        .link {
+            background: none; border: 0; padding: 4px 0; color: var(--g);
+            text-decoration: underline; cursor: pointer; font-weight: 600;
+        }
+
+        .file-pick { position: relative; }
+        .file-pick input {
+            position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer;
+        }
+        .file-pick:focus-within { outline: 3px solid var(--p); outline-offset: 2px; border-radius: 10px; }
+
+        .field { display: block; margin: 10px 0 4px; font-weight: 600; }
+
+        .text {
+            width: 100%; padding: 12px 14px; border: 2px solid var(--b); border-radius: 10px;
+            background: #fff; font-size: 18px;
+        }
+
+        .text:focus { outline: none; border-color: var(--m); box-shadow: 0 0 0 3px rgba(99, 156, 125, .25); }
+
+        /* --- חיפוש ותוצאות --- */
+        .search-wrap { position: sticky; top: calc(env(safe-area-inset-top) + 92px); z-index: 10; background: var(--l); padding: 2px 0 10px; }
+
+        #q { font-size: 19px; padding: 14px 16px; }
+
+        .list-head { font-size: 15px; color: var(--t2); margin: 6px 2px 8px; }
+
+        .item {
+            display: flex; align-items: center; justify-content: space-between; gap: 10px;
+            width: 100%; min-height: 60px; margin-bottom: 8px; padding: 11px 14px;
+            background: #fff; border: 1px solid var(--b); border-radius: 10px;
+            text-align: right; cursor: pointer;
+        }
+
+        .item:active { background: #F4F9F6; }
+        .item:focus-visible { outline: 3px solid var(--m); outline-offset: 1px; }
+
+        .it-main { display: flex; flex-direction: column; min-width: 0; }
+        .nm { font-weight: 600; overflow-wrap: anywhere; }
+        .sub { color: var(--t2); font-size: 14px; }
+
+        .badge {
+            flex: 0 0 auto; background: var(--l); color: var(--g); border-radius: 999px;
+            padding: 3px 10px; font-size: 14px; font-weight: 700; white-space: nowrap;
+        }
+
+        .qty-big { font-size: 20px; font-weight: 700; color: var(--g); white-space: nowrap; }
+
+        .empty { text-align: center; color: var(--t2); padding: 24px 10px; }
+
+        .ltr { direction: ltr; unicode-bidi: isolate; }
+
+        /* --- חלון הכמות --- */
+        .sheet-wrap {
+            position: fixed; inset: 0; z-index: 50; background: rgba(15, 30, 22, .5);
+            display: flex; align-items: flex-end; justify-content: center;
+        }
+
+        .sheet-wrap[hidden] { display: none; }
+
+        .sheet {
+            width: 100%; max-width: 680px; background: #fff; border-radius: 16px 16px 0 0;
+            padding: 18px 18px calc(18px + env(safe-area-inset-bottom));
+        }
+
+        #sh-name { font-size: 19px; overflow-wrap: anywhere; }
+
+        #sh-qty {
+            font-size: 34px; text-align: center; direction: ltr; padding: 12px; margin-top: 6px;
+            font-weight: 700;
+        }
+
+        .sheet .btn-row { margin-top: 12px; }
+
+        /* --- הודעה קצרה --- */
+        .toast {
+            position: fixed; z-index: 60; left: 50%; transform: translateX(-50%);
+            bottom: calc(16px + env(safe-area-inset-bottom));
+            width: min(92vw, 520px); background: var(--g); color: #fff;
+            border-radius: 12px; padding: 12px 16px; display: flex; align-items: center;
+            justify-content: space-between; gap: 12px; box-shadow: 0 6px 20px rgba(0, 0, 0, .2);
+        }
+
+        .toast[hidden] { display: none; }
+
+        .toast button {
+            background: none; border: 0; color: var(--p); font-weight: 700; cursor: pointer;
+            padding: 6px 4px; text-decoration: underline;
+        }
+
+        /* --- איחוד --- */
+        .merge-row {
+            display: flex; justify-content: space-between; align-items: center; gap: 8px;
+            padding: 8px 0; border-bottom: 1px solid var(--b);
+        }
+
+        .merge-row:last-child { border-bottom: 0; }
+
+        .x {
+            background: none; border: 1px solid var(--b); border-radius: 8px; color: var(--red);
+            min-width: 40px; min-height: 40px; cursor: pointer; font-weight: 700;
+        }
+
+        .steps { margin: 0; padding-inline-start: 20px; }
+        .steps li { margin-bottom: 6px; }
+    </style>
+</head>
+
+<body>
+    <header class="top">
+        <div class="top-row">
+            <div class="brand">ספירת מלאי</div>
+            <div id="who" class="who" aria-live="polite"></div>
+        </div>
+        <nav class="tabs" id="tabs" role="tablist" aria-label="מסכי הספירה" hidden>
+            <button type="button" role="tab" data-tab="count" aria-selected="true">ספירה</button>
+            <button type="button" role="tab" data-tab="list" aria-selected="false" id="tab-list">נספרו</button>
+            <button type="button" role="tab" data-tab="done" aria-selected="false">סיום</button>
+        </nav>
+    </header>
+
+    <main id="main-content">
+        <div id="storage-warn" class="warn" hidden>הדפדפן לא מאפשר לשמור בטלפון. הספירה תימחק אם תסגרו את העמוד — שלחו אותה לפני שסוגרים.</div>
+
+        <!-- פתיחה -->
+        <section id="v-setup" class="view" hidden>
+            <div class="card">
+                <h1>לפני שמתחילים</h1>
+                <ol class="steps">
+                    <li>טוענים את רשימת הפריטים: הייצוא מריווחית, או הרשימה שקיבלתם בוואטסאפ.</li>
+                    <li>כותבים את השם שלכם, כדי שיופיע בקובץ הספירה.</li>
+                </ol>
+            </div>
+            <div class="card">
+                <h2>1. רשימת הפריטים</h2>
+                <p id="setup-list-status" class="muted">עוד לא נטענה רשימה.</p>
+                <span class="btn btn-line btn-wide file-pick">
+                    <span id="setup-file-label">טעינת קובץ הפריטים</span>
+                    <input type="file" id="setup-file" accept=".csv,.txt,.tsv,text/csv,text/plain" aria-labelledby="setup-file-label">
+                </span>
+                <div id="setup-file-err" class="err" role="alert"></div>
+            </div>
+            <div class="card">
+                <h2><label for="setup-name">2. השם שלכם</label></h2>
+                <input id="setup-name" class="text" type="text" maxlength="40" autocomplete="off" placeholder="למשל: דנה">
+                <div id="setup-err" class="err" role="alert"></div>
+                <button type="button" id="setup-start" class="btn btn-wide" style="margin-top:8px">התחלת ספירה</button>
+            </div>
+            <p class="muted">רק לאחד ספירות שכבר נשלחו? <button type="button" class="link" data-open-merge>איחוד ספירות</button></p>
+        </section>
+
+        <!-- ספירה -->
+        <section id="v-count" class="view" hidden>
+            <div class="search-wrap">
+                <label for="q" class="sr">חיפוש פריט לפי שם, מספר פריט או מספר קטלוגי</label>
+                <input id="q" class="text" type="search" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" placeholder="שם, מספר פריט או מספר קטלוגי">
+            </div>
+            <div id="results"></div>
+        </section>
+
+        <!-- נספרו -->
+        <section id="v-list" class="view" hidden>
+            <p id="list-sum" class="list-head"></p>
+            <div id="entries"></div>
+        </section>
+
+        <!-- סיום -->
+        <section id="v-done" class="view" hidden>
+            <div class="card">
+                <h2>שליחת הספירה</h2>
+                <p id="send-status" class="muted"></p>
+                <button type="button" id="send-count" class="btn btn-wide">שליחת הספירה (אקסל)</button>
+                <p class="muted" style="margin:8px 0 0">הספירה שמורה בטלפון. שלחו אותה בסוף היום.</p>
+            </div>
+            <div class="card">
+                <h2>הסופר</h2>
+                <p><span id="counter-name"></span> <button type="button" class="link" id="rename-open">שינוי השם</button></p>
+                <div id="rename-box" hidden>
+                    <label for="rename-input" class="sr">שם הסופר</label>
+                    <input id="rename-input" class="text" type="text" maxlength="40" autocomplete="off">
+                    <div class="btn-row" style="margin-top:8px">
+                        <button type="button" id="rename-save" class="btn">שמירה</button>
+                    </div>
+                </div>
+            </div>
+            <div class="card">
+                <h2>רשימת הפריטים</h2>
+                <p id="list-status" class="muted"></p>
+                <div class="btn-row">
+                    <span class="btn btn-line file-pick">
+                        <span id="list-file-label">טעינת רשימה חדשה</span>
+                        <input type="file" id="list-file" accept=".csv,.txt,.tsv,text/csv,text/plain" aria-labelledby="list-file-label">
+                    </span>
+                    <button type="button" id="share-list" class="btn btn-line">שליחת הרשימה לסופרים</button>
+                </div>
+                <div id="list-file-err" class="err" role="alert"></div>
+                <p class="muted" style="margin:0">ברשימה לסופרים יש רק מספר פריט, שם ומספר קטלוגי — בלי מחירי עלות.</p>
+            </div>
+            <div class="card">
+                <h2>איחוד ספירות</h2>
+                <p class="muted">טוענים את הקבצים של כל הסופרים ומקבלים קובץ אחד.</p>
+                <button type="button" class="btn btn-line btn-wide" data-open-merge>איחוד ספירות</button>
+            </div>
+            <div class="card">
+                <h2>ספירה חדשה</h2>
+                <p class="muted">מוחקת את השורות שבטלפון. הרשימה והשם נשארים.</p>
+                <button type="button" id="new-count" class="btn btn-danger btn-wide">ספירה חדשה</button>
+            </div>
+            <p id="offline-status" class="muted"></p>
+        </section>
+
+        <!-- איחוד -->
+        <section id="v-merge" class="view" hidden>
+            <p><button type="button" class="link" id="merge-back">→ חזרה</button></p>
+            <h1>איחוד ספירות</h1>
+            <div class="card">
+                <h2>1. קובצי הספירה</h2>
+                <span class="btn btn-line btn-wide file-pick">
+                    <span id="merge-files-label">הוספת קובצי ספירה</span>
+                    <input type="file" id="merge-files" multiple accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" aria-labelledby="merge-files-label">
+                </span>
+                <div id="merge-err" class="err" role="alert"></div>
+                <div id="merge-list"></div>
+            </div>
+            <div class="card">
+                <h2>2. ייצוא הפריטים מריווחית (לא חובה)</h2>
+                <p class="muted">מוסיף עלות ליחידה, שווי, ורשימה של פריטים שלא נספרו. העלויות לא נשמרות בטלפון.</p>
+                <span class="btn btn-line btn-wide file-pick">
+                    <span id="merge-rivhit-label">טעינת הייצוא מריווחית</span>
+                    <input type="file" id="merge-rivhit" accept=".csv,.txt,.tsv,text/csv,text/plain" aria-labelledby="merge-rivhit-label">
+                </span>
+                <div id="merge-rivhit-status" class="muted" style="margin-top:6px"></div>
+            </div>
+            <div class="card">
+                <p id="merge-sum" class="muted">עוד לא נטענו קבצים.</p>
+                <button type="button" id="merge-download" class="btn btn-wide" disabled>הורדת הקובץ המאוחד</button>
+            </div>
+        </section>
+    </main>
+
+    <div id="sheet" class="sheet-wrap" hidden>
+        <form id="sh-form" class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-name" novalidate>
+            <h2 id="sh-name"></h2>
+            <p id="sh-sub" class="muted"></p>
+            <p id="sh-already" style="font-weight:600"></p>
+            <label for="sh-qty" class="field" id="sh-qty-label">כמות</label>
+            <input id="sh-qty" class="text" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done">
+            <div id="sh-err" class="err" role="alert"></div>
+            <div class="btn-row">
+                <button type="submit" id="sh-ok" class="btn">הוסף</button>
+                <button type="button" id="sh-cancel" class="btn btn-line">ביטול</button>
+            </div>
+            <p style="margin:12px 0 0;text-align:center"><button type="button" id="sh-del" class="link" style="color:var(--red)" hidden>מחיקת השורה</button></p>
+        </form>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden><span id="toast-msg"></span><button type="button" id="toast-undo" hidden>בטל</button></div>
+
+    <script src="/js/rivhit-core.js?v=4"></script>
+    <script src="/stock-1db03e/stock-core.js?v=1"></script>
+    <script src="/js/lib/xlsx.full.min.js?v=1" defer></script>
+    <script src="/stock-1db03e/stock.js?v=1"></script>
+</body>
+
+</html>
