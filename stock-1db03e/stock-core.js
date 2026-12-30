@@ -253,6 +253,37 @@
     return { header: header, rows: rows, notCounted: notCounted, duplicates: duplicates, totalValue: totalValue };
   }
 
+  // מה כבר נספר (done.json): סכום לכל פריט מקובצי הספירה, ומי ספר — בלי עלויות.
+  // נבנה ב-tools/make_stock_done.js, נעול באותו קוד כמו הרשימה, ומוצג לסופרים ליד כל פריט.
+  function doneText(counts) {
+    var by = {}, days = [], counters = [];
+    counts.forEach(function (c) {
+      if (c.date && days.indexOf(c.date) < 0) days.push(c.date);
+      if (counters.indexOf(c.counter) < 0) counters.push(c.counter);
+      c.rows.forEach(function (r) {
+        var l = by[r.num] || (by[r.num] = { qty: 0, who: [] });
+        l.qty = round3(l.qty + r.qty);
+        if (l.who.indexOf(c.counter) < 0) l.who.push(c.counter);
+      });
+    });
+    var nums = Object.keys(by).sort(byNum);
+    return JSON.stringify({ v: 1, days: days, counters: counters, items: nums.map(function (n) {
+      return [n, by[n].qty, by[n].who.join(', ')];
+    }) });
+  }
+
+  function readDone(text) {
+    var o = JSON.parse(text);
+    if (!o || o.v !== 1 || !Array.isArray(o.items)) throw new Error('bad-done');
+    var map = {}, n = 0;
+    o.items.forEach(function (a) {
+      if (!Array.isArray(a) || a[0] == null || !isFinite(Number(a[1]))) return;
+      map[String(a[0])] = { qty: Number(a[1]), who: str(a[2]) };
+      n++;
+    });
+    return { days: Array.isArray(o.days) ? o.days.map(str) : [], counters: Array.isArray(o.counters) ? o.counters.map(str) : [], n: n, map: map };
+  }
+
   return {
     MAX_QTY: MAX_QTY,
     normalize: normalize,
@@ -268,6 +299,8 @@
     round3: round3,
     LIST_ITER: LIST_ITER,
     normCode: normCode,
-    openList: openList
+    openList: openList,
+    doneText: doneText,
+    readDone: readDone
   };
 });

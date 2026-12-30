@@ -169,6 +169,8 @@
         .qty-big { font-size: 20px; font-weight: 700; color: var(--g); white-space: nowrap; }
 
         .empty { text-align: center; color: var(--t2); padding: 24px 10px; }
+        .badge-prev { background: var(--warn-bg); color: var(--warn); margin-inline-start: 6px; }
+        .done-note { background: var(--warn-bg); color: var(--warn); border-radius: 12px; padding: 10px 12px; margin: 4px 0 10px; font-size: 15px; }
 
         .ltr { direction: ltr; unicode-bidi: isolate; }
 
@@ -324,6 +326,7 @@
                 </div>
                 <div id="list-file-err" class="err" role="alert"></div>
                 <p class="muted" style="margin:0">ברשימה לסופרים יש רק מספר פריט, שם ומספר קטלוגי — בלי מחירי עלות.</p>
+                <p id="code-hint" class="muted" style="margin:8px 0 0" hidden>עם הקוד של הרשימה רואים גם מה כבר נספר. <button type="button" class="link" id="open-code">הקלדת הקוד</button></p>
             </div>
             <div class="card">
                 <h2>איחוד ספירות</h2>
@@ -386,9 +389,9 @@
     <div id="toast" class="toast" role="status" aria-live="polite" hidden><span id="toast-msg"></span><button type="button" id="toast-undo" hidden>בטל</button></div>
 
     <script src="/js/rivhit-core.js?v=4"></script>
-    <script src="/stock-1db03e/stock-core.js?v=2"></script>
+    <script src="/stock-1db03e/stock-core.js?v=3"></script>
     <script src="/js/lib/xlsx.full.min.js?v=1" defer></script>
-    <script src="/stock-1db03e/stock.js?v=2"></script>
+    <script src="/stock-1db03e/stock.js?v=3"></script>
 </body>
 
 </html>

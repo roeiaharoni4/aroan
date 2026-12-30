@@ -12,13 +12,15 @@
   var CODE_KEY = 'aroam_stock_code_v1';
   var BASE = '/stock-1db03e/';
   var LIST_URL = BASE + 'list.json';   // הרשימה הנעולה בקוד (tools/make_stock_list.js)
+  var DONE_KEY = 'aroam_stock_done_v1';
+  var DONE_URL = BASE + 'done.json';   // מה כבר נספר, נעול באותו קוד (tools/make_stock_done.js)
   // מה שהעמוד צריך בלי רשת. לעדכן יחד עם הגרסאות ב-index.html.
-  var OFFLINE_URLS = [BASE, BASE + 'stock-core.js?v=2', BASE + 'stock.js?v=2', LIST_URL,
+  var OFFLINE_URLS = [BASE, BASE + 'stock-core.js?v=3', BASE + 'stock.js?v=3', LIST_URL,
     '/js/rivhit-core.js?v=4', '/js/lib/xlsx.full.min.js?v=1'];
   var XLSX_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
   var $ = function (id) { return document.getElementById(id); };
-  var items = [], listMeta = null, count = null, tot = {};
+  var items = [], listMeta = null, count = null, tot = {}, done = null;
   var view = null, prevView = 'count', sheet = null, lastFocus = null;
   var mergeCounts = [], mergeCost = null;
 
@@ -76,6 +78,8 @@
         return { num: String(a[0]), name: String(a[1] == null ? '' : a[1]), cat: String(a[2] == null ? '' : a[2]) };
       }).filter(function (i) { return i.num && i.name; }), { at: l.at, n: l.items.length, src: l.src });
     }
+    var d = readJson(DONE_KEY);
+    if (d && d.at && d.text) { try { done = C.readDone(d.text); done.at = d.at; } catch (e) { done = null; } }
     var c = readJson(COUNT_KEY);
     if (c && typeof c === 'object' && Array.isArray(c.entries) && c.countId) {
       c.entries = c.entries.filter(function (e) {
@@ -153,7 +157,7 @@
   }
 
   function renderSetup() {
-    $('setup-list-status').textContent = listStatusText();
+    $('setup-list-status').textContent = listStatusText() + (doneNote() ? ' ' + doneNote() : '');
     $('setup-file-label').textContent = items.length ? 'טעינת רשימה אחרת מקובץ' : 'טעינה מקובץ פריטים';
     $('code-box').hidden = !!(items.length && listMeta && listMeta.src === 'site');
     if (count && !$('setup-name').value) $('setup-name').value = count.counter;
@@ -190,6 +194,7 @@
       $('setup-code').value = '';
       toast('נטענו ' + fmt(items.length) + ' פריטים');
       renderSetup();
+      checkDone();
     }, function (e) {
       var m = e && e.message;
       err.textContent = m === 'bad-code' ? 'הקוד לא נכון. בדקו אותו ונסו שוב.'
@@ -215,6 +220,49 @@
       if (view === 'done') renderDone();
       if (view === 'count') renderResults();
     }, function () {});
+  }
+
+  // מה כבר נספר (done.json): נשמר בטלפון ומוצג גם בלי רשת. אם הקובץ ירד מהאתר — הסימון נמחק.
+  function storedCode() {
+    try { return localStorage.getItem(CODE_KEY); } catch (e) { return null; }
+  }
+  function loadDone(code) {
+    return fetch(DONE_URL, { cache: 'no-cache' }).then(function (r) {
+      if (r.status === 404) {
+        if (!done) return false;
+        done = null;
+        try { localStorage.removeItem(DONE_KEY); } catch (e) {}
+        return true;
+      }
+      if (!r.ok) throw new Error('no-done');
+      return r.json().then(function (file) {
+        if (done && done.at === file.at) return false;
+        return C.openList(file, code).then(function (text) {
+          var d = C.readDone(text);
+          d.at = file.at;
+          done = d;
+          writeJson(DONE_KEY, { at: file.at, text: text });
+          return true;
+        });
+      });
+    });
+  }
+  function checkDone() {
+    var code = storedCode();
+    if (!code || !navigator.onLine) return;
+    loadDone(code).then(function (fresh) {
+      if (!fresh) return;
+      if (view === 'count') renderResults();
+      if (view === 'setup') renderSetup();
+    }, function () {});
+  }
+  function doneDays() {
+    return done && done.days.length ? done.days.map(function (d) { return d.replace(/\.\d{4}$/, ''); }).join(', ') : '';
+  }
+  function doneNote() {
+    if (!done || !done.n) return '';
+    return plural(done.n, 'פריט אחד', 'פריטים') + ' כבר נספרו' + (doneDays() ? ' ב-\u2066' + doneDays() + '\u2069' : '') +
+      (done.counters.length ? ' (' + done.counters.join(', ') + ')' : '') + '. הם מסומנים ברשימה.';
   }
 
   // טעינת רשימה מקובץ (ייצוא ריווחית או הרשימה לסופרים). errEl — היכן להציג שגיאה.
@@ -255,6 +303,7 @@
     return '<button type="button" class="item" ' + attr + '>' +
       '<span class="it-main"><span class="nm">' + esc(it.name) + '</span><span class="sub">' + codes(it) + '</span></span>' +
       (t != null ? '<span class="badge">נספר: ' + fmt(t) + '</span>' : '') +
+      (done && done.map[it.num] ? '<span class="badge badge-prev" title="' + esc(done.map[it.num].who) + '">כבר נספר: ' + fmt(done.map[it.num].qty) + '</span>' : '') +
       '</button>';
   }
 
@@ -276,6 +325,7 @@
       box.innerHTML = recent.length
         ? '<p class="list-head">נספרו לאחרונה</p>' + recent.map(function (it) { return itemButton(it, 'data-num="' + esc(it.num) + '"'); }).join('')
         : '<p class="empty">מקלידים שם, מספר פריט או מספר קטלוגי, ובוחרים פריט.</p>';
+      if (doneNote()) box.innerHTML = '<p class="done-note">' + esc(doneNote()) + '</p>' + box.innerHTML;
       return;
     }
     var hits = C.search(items, q, 50);
@@ -296,7 +346,9 @@
     var rows = count.entries.filter(function (e) { return e.num === it.num; }).length;
     var t = tot[it.num];
     if (s.mode === 'add') {
-      $('sh-already').textContent = t != null ? 'כבר נספר: ' + fmt(t) + (rows > 1 ? ' (' + rows + ' שורות)' : '') + '. הכמות תתווסף.' : '';
+      var p = done && done.map[it.num];
+      $('sh-already').textContent = (t != null ? 'כבר נספר: ' + fmt(t) + (rows > 1 ? ' (' + rows + ' שורות)' : '') + '. הכמות תתווסף.' : '') +
+        (p ? (t != null ? ' ' : '') + 'בספירה הקודמת: ' + fmt(p.qty) + (p.who ? ' (' + p.who + ')' : '') + '.' : '');
       $('sh-qty').value = '';
       $('sh-qty-label').textContent = 'כמות';
       $('sh-ok').textContent = 'הוסף';
@@ -403,6 +455,7 @@
     $('counter-name').textContent = count.counter;
     $('list-status').textContent = listStatusText();
     $('share-list').disabled = !items.length;
+    $('code-hint').hidden = !!storedCode();
     $('rename-box').hidden = true;
   }
 
@@ -725,6 +778,7 @@
       renderMerge();
     });
     $('merge-download').addEventListener('click', downloadMerge);
+    $('open-code').addEventListener('click', function () { show('setup'); $('setup-code').focus(); });
 
     window.addEventListener('resize', setTopHeight);
   }
@@ -735,4 +789,5 @@
   show(items.length && count ? 'count' : 'setup');
   prepareOffline();
   checkListUpdate();
+  checkDone();
 })();
